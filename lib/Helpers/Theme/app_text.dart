@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import 'package:appointments_projects_app/Core/Theme/app_colors.dart';
+import 'package:appointments_projects_app/Helpers/Theme/app_colors.dart';
 
 class AppText {
 

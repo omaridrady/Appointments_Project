@@ -1,4 +1,4 @@
-import 'package:appointments_projects_app/Core/Theme/app_colors.dart';
+import 'package:appointments_projects_app/Helpers/Theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class AppointmentCard extends StatelessWidget {
