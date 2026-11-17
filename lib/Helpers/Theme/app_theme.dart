@@ -27,7 +27,6 @@ class AppTheme {
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
       shape: StadiumBorder(),
-      extendedSizeConstraints: BoxConstraints.tightFor(height: 48),
     ),
     textTheme: TextTheme(
       titleLarge: AppText.header,

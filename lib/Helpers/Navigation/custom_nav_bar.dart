@@ -1,4 +1,3 @@
-import 'package:appointments_projects_app/Helpers/Theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class CustomNavBar extends StatelessWidget {
@@ -10,7 +9,7 @@ class CustomNavBar extends StatelessWidget {
     required this.onTapChange,
   });
 
-  List<_NavItem> _NavItems = [
+   List<_NavItem> _NavItems = [
     _NavItem(icon: Icons.home, title: "Home"),
     _NavItem(icon: Icons.calendar_month, title: "Appointment"),
     _NavItem(icon: Icons.group, title: "Team"),
@@ -19,11 +18,12 @@ class CustomNavBar extends StatelessWidget {
   ];
   @override
   Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      padding: const EdgeInsets.symmetric( vertical: 8),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.cardsColor,
+          color: color.surfaceContainer,
           borderRadius: BorderRadius.circular(12),
         ),
         width: double.infinity,
@@ -42,8 +42,8 @@ class CustomNavBar extends StatelessWidget {
                     icon: Icon(
                       _NavItems[index].icon,
                       color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                          ? color.primary
+                          : color.onSurfaceVariant,
 
                     ),
                   ),
@@ -52,8 +52,8 @@ class CustomNavBar extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       color: isSelected
-                    ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ? color.primary
+                  : color.onSurfaceVariant,
                     ),
                   ),
                 ],

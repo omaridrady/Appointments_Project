@@ -22,6 +22,8 @@ class CourseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme;
+    final text  = Theme.of(context).textTheme;
     return GestureDetector(
       onTap: onTap ,
       child: Padding(
@@ -29,7 +31,7 @@ class CourseTile extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            color: Theme.of(context).colorScheme.primaryContainer,
+            color: color.primaryContainer,
           ),
           child: Padding(
             padding: const EdgeInsets.all(8.0),
@@ -39,16 +41,16 @@ class CourseTile extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(courseName, style: Theme.of(context).textTheme.bodyMedium),
+                    Text(courseName, style: text.bodyMedium),
                     Text(
                       "${profName}. ${minTeamSize} - ${maxTeamSize} students",
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: text.bodySmall,
                     ),
                   ],
                 ),
                 Icon(
                   isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  color: color.onPrimaryContainer,
                 ),
               ],
             ),

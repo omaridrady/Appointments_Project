@@ -13,9 +13,10 @@ class _CourseCardState extends State<CourseCard> {
   int? selectedIndex;
   @override
   Widget build(BuildContext context) {
-
+    final color = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Card(
-      color: Theme.of(context).colorScheme.surface,
+      color: color.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(
@@ -25,15 +26,13 @@ class _CourseCardState extends State<CourseCard> {
                 CircleAvatar(
                   radius: 14,
                   foregroundColor: Colors.white,
-                  backgroundColor: Theme.of(
-                    context,
-                  ).colorScheme.onPrimaryContainer,
+                  backgroundColor: color.onPrimaryContainer,
                   child: Text("1"),
                 ),
                 SizedBox(width: 5),
                 Text(
                   "Choose your course",
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: text.bodyMedium,
                 ),
               ],
             ),
