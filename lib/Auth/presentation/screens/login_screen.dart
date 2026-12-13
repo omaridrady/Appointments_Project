@@ -1,0 +1,183 @@
+import 'package:appointments_projects_app/Auth/presentation/bloc/auth_bloc.dart';
+import 'package:appointments_projects_app/Auth/presentation/bloc/auth_state.dart';
+import 'package:appointments_projects_app/Auth/presentation/screens/forget_password.dart';
+import 'package:appointments_projects_app/Auth/presentation/screens/prof_register_screen.dart';
+import 'package:appointments_projects_app/Auth/presentation/screens/student_register_screen.dart';
+import 'package:appointments_projects_app/Auth/presentation/widget/email_text_field.dart';
+import 'package:appointments_projects_app/Auth/presentation/widget/login_button.dart';
+import 'package:appointments_projects_app/Auth/presentation/widget/password_text_field.dart';
+import 'package:appointments_projects_app/Helpers/Navigation/pages_navigator.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Prof/profile_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Prof/profile_event.dart';
+import 'package:appointments_projects_app/models/user_type.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  // 1. Create a GlobalKey to identify the Form
+  final _formKey = GlobalKey<FormState>();
+
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  // Loading state
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(context.read<AuthBloc>().state.userType.name)),
+      body: BlocListener<AuthBloc, AuthState>(
+        listenWhen: (prev, current) =>
+            prev.errorMessage != current.errorMessage ||
+            current.isSuccess == true,
+        listener: (context, state) {
+          if (state.errorMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: Theme.of(context).colorScheme.error,
+                duration: Duration(seconds: 4),
+              ),
+            );
+          }
+
+          if (state.isSuccess) {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(
+                builder: (context) => BlocProvider<ProfileBloc>(
+                  create: (context) => ProfileBloc(uId: state.userId!)..add(LoadOfficeHours()),
+                  child: PagesNavigator(),
+                ),
+              ),
+              (route) => false,
+            );
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 50.0),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Container(
+                    // width: 300,
+                    // height: 380,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color: Theme.of(context).colorScheme.surfaceContainer,
+                    ),
+
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Log-In",
+                              style: Theme.of(
+                                context,
+                              ).textTheme.titleLarge?.copyWith(fontSize: 24),
+                            ),
+                            SizedBox(height: 20),
+                            Text(
+                              "EMAIL ADDRESS",
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.8,
+                                  ),
+                            ),
+                            SizedBox(height: 10),
+
+                            //email field
+                            EmailTextField(emailController: _emailController),
+                            SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  "PASSWORD",
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.8,
+                                      ),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (context) => ForgetPassword(),
+                                      ),
+                                    );
+                                  },
+                                  child: Text("Forgot Password?"),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 5),
+
+                            //password field
+                            PasswordTextField(
+                              passwordController: _passwordController,
+                            ),
+                            SizedBox(height: 20),
+                            LoginButton(
+                              formKey: _formKey,
+                              emailController: _emailController,
+                              passwordController: _passwordController,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text("Don't have an account?"),
+                    TextButton(
+                      onPressed: () {
+                        final bloc = context.read<AuthBloc>();
+                        final Widget screen =
+                            bloc.state.userType == enUserType.student
+                            ? StudentRegisterScreen()
+                            : ProfRegisterScreen();
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                BlocProvider.value(value: bloc, child: screen),
+                          ),
+                        );
+                      },
+                      child: Text("Sign up for free"),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

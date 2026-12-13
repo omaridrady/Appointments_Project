@@ -15,20 +15,33 @@ class PagesNavigator extends StatefulWidget {
 
 class _PagesNavigatorState extends State<PagesNavigator> {
   int _selectedIndex = 0;
+  final PageController _pageController = PageController();
 
-  List<Widget> pages = [HomeScreen(),AppointmentScreen(),TeamScreen(),ProjectScreen(),ProfileScreen()];
+  List<Widget> pages = [
+    HomeScreen(),
+    AppointmentScreen(),
+    TeamScreen(),
+    ProjectScreen(),
+    ProfileScreen(),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Padding(
-        padding: const EdgeInsets.only(top: 10.0,right: 16,left: 16),
-        child: pages[_selectedIndex],
+        padding: const EdgeInsets.only(top: 10.0, right: 16, left: 16),
+        child: PageView(
+          controller: _pageController,
+          children: pages,
+          onPageChanged: (index) => setState(() {
+            _selectedIndex = index;
+          }),
+        ),
       ),
       bottomNavigationBar: CustomNavBar(
         selectedIndex: _selectedIndex,
         onTapChange: (index) => setState(() {
-          _selectedIndex = index;
+          _pageController.jumpToPage(index);
         }),
       ),
     );

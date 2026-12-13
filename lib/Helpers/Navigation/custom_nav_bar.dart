@@ -38,7 +38,7 @@ class CustomNavBar extends StatelessWidget {
 
                 children: [
                   IconButton(
-                    onPressed: () => onTapChange(index),
+                    onPressed: ()=> onTapChange(index),
                     icon: Icon(
                       _NavItems[index].icon,
                       color: isSelected
