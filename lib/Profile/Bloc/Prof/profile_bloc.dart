@@ -1,6 +1,6 @@
 import 'package:appointments_projects_app/Profile/Bloc/Prof/profile_event.dart';
 import 'package:appointments_projects_app/Profile/Bloc/Prof/profile_state.dart';
-import 'package:appointments_projects_app/Profile/Data/profile_Service.dart';
+import 'package:appointments_projects_app/Profile/Data/profile_service.dart';
 import 'package:appointments_projects_app/models/dto_office_hour.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -42,7 +42,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
                 ? a.day.compareTo(b.day)
                 : a.startTime.compareTo(b.startTime),
           );
-          
+
         emit(
           state.copyWith(
             isAddSuccess: true,

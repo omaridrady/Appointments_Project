@@ -59,8 +59,12 @@ class _LoginScreenState extends State<LoginScreen> {
               context,
               MaterialPageRoute(
                 builder: (context) => BlocProvider<ProfileBloc>(
-                  create: (context) => ProfileBloc(uId: state.userId!)..add(LoadOfficeHours()),
-                  child: PagesNavigator(),
+                  create: (context) =>
+                      ProfileBloc(uId: state.userId!)..add(LoadOfficeHours()),
+                  child: PagesNavigator(
+                    userType: state.userType,
+                    userId: state.userId!,
+                  ),
                 ),
               ),
               (route) => false,
