@@ -101,38 +101,6 @@ class AppointmentSlotBloc
           ),
         );
       }
-      try {
-        if (event.meetingType == MeetingType.project) {
-          await AppointmentService.bookProjectAppointment(
-            userId: event.userId,
-            userType: event.userType,
-            professor: event.professor,
-            slot: event.slot,
-            teamId: event.teamId ?? "",
-            reason: event.reason,
-            note: event.note,
-          );
-        } else {
-          await AppointmentService.bookGeneralAppointment(
-            userId: event.userId,
-            userType: event.userType,
-            professor: event.professor,
-            slot: event.slot,
-            reason: event.reason,
-            note: event.note,
-          );
-        }
-      } catch (e) {
-        emit(
-          state.copyWith(
-            isBooking: false,
-            bookingSuccess: false,
-            bookingErrorMessage: () => e is StateError
-                ? e.message.toString()
-                : "Failed to book appointment",
-          ),
-        );
-      }
     });
   }
 }

@@ -182,6 +182,13 @@ void main() {
         );
 
         final bloc = createBloc(() async => slots);
+        int emissionCount = 0;
+
+        final subscription = bloc.stream.listen((_) {
+          emissionCount++;
+        });
+
+        addTearDown(subscription.cancel);
 
         final bookingStates = bloc.stream
             .take(2)
@@ -205,6 +212,12 @@ void main() {
         expect(states.last.isBooking, isFalse);
         expect(states.last.bookingSuccess, isTrue);
         expect(states.last.bookingErrorMessage, isNull);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(emissionCount, 2);
+        expect(bloc.state.isBooking, isFalse);
+        expect(bloc.state.bookingSuccess, isTrue);
+        expect(bloc.state.bookingErrorMessage, isNull);
       });
     }
   });
