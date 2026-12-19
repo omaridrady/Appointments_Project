@@ -16,7 +16,6 @@ class CourseTile extends StatelessWidget {
     required this.maxTeamSize,
     required this.onTap,
     this.isSelected = false
-
   });
 
 
