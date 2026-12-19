@@ -74,8 +74,13 @@ class BlockedDatesContainer extends StatelessWidget {
     final bool isBusy = state.status == enStatus.loading;
     final bool isLoading = isBusy && blockedDates.isEmpty;
 
+    // Same card style as the other profile cards (office hours, slot duration).
     return Card(
-      color: color.onPrimary,
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      elevation: 0,
+      color: color.surfaceContainer,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(
@@ -85,7 +90,13 @@ class BlockedDatesContainer extends StatelessWidget {
               children: [
                 Icon(Icons.event_busy_outlined, color: color.primary),
                 const SizedBox(width: 8),
-                Text("Blocked dates", style: text.titleMedium),
+                Text(
+                  "Blocked dates",
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: color.onSurface,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),

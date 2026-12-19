@@ -19,7 +19,7 @@ class GpaTextField extends StatelessWidget {
           return "GPA is required";
         }
         final gpa = double.tryParse(value.trim());
-        if (gpa == null) return "GPA empty";
+        if (gpa == null) return "Enter a valid GPA";
         if (gpa < 0 || gpa > 4) return "GPA must be between 0 and 4";
         return null;
       },

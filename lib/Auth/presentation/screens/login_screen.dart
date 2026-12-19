@@ -14,6 +14,7 @@ import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -47,32 +48,40 @@ class _LoginScreenState extends State<LoginScreen> {
             current.isSuccess == true,
         listener: (context, state) {
           if (state.errorMessage != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.errorMessage!),
-                backgroundColor: Theme.of(context).colorScheme.error,
-                duration: Duration(seconds: 4),
-              ),
-            );
+            AppSnackBar.error(context, state.errorMessage!);
           }
 
           if (state.isSuccess) {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(
-                builder: (context) => MultiBlocProvider(
-                  providers: [
-                    BlocProvider<OfficeHoursBloc>(
-                      create: (context) => OfficeHoursBloc(uId: state.userId!)
-                        ..add(LoadOfficeHours()),
-                    ),
-                    BlocProvider<BlockedDatesBloc>(
-                      create: (context) => BlockedDatesBloc(uId: state.userId!)
-                        ..add(LoadBlockedDates()),
-                    ),
-                  ],
-                  child: PagesNavigator(),
-                ),
+                builder: (context) {
+                  final pages = PagesNavigator(
+                    userType: state.userType,
+                    userId: state.userId!,
+                  );
+
+                  // Only professors have office hours and blocked dates.
+                  if (state.userType == enUserType.professor) {
+                    return MultiBlocProvider(
+                      providers: [
+                        BlocProvider<OfficeHoursBloc>(
+                          create: (context) =>
+                              OfficeHoursBloc(uId: state.userId!)
+                                ..add(LoadOfficeHours()),
+                        ),
+                        BlocProvider<BlockedDatesBloc>(
+                          create: (context) =>
+                              BlockedDatesBloc(uId: state.userId!)
+                                ..add(LoadBlockedDates()),
+                        ),
+                      ],
+                      child: pages,
+                    );
+                  }
+
+                  return pages;
+                },
               ),
               (route) => false,
             );
@@ -134,9 +143,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 TextButton(
                                   onPressed: () {
+                                    final bloc = context.read<AuthBloc>();
+
                                     Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder: (context) => ForgetPassword(),
+                                        builder: (context) =>
+                                            BlocProvider.value(
+                                              value: bloc,
+                                              child: const ForgetPassword(),
+                                            ),
                                       ),
                                     );
                                   },

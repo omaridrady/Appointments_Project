@@ -2,7 +2,9 @@ import 'package:appointments_projects_app/models/dto_office_hour.dart';
 import 'package:flutter/material.dart';
 
 class AddOfficeHourDialog extends StatefulWidget {
-  const AddOfficeHourDialog({super.key});
+  final DtoOfficeHour? initialOfficeHour;
+
+  const AddOfficeHourDialog({super.key, this.initialOfficeHour});
 
   @override
   State<AddOfficeHourDialog> createState() => _AddOfficeHourDialogState();
@@ -13,7 +15,30 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
   TimeOfDay? startTime;
   TimeOfDay? endTime;
   String? error;
-  List<String> days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  static const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  @override
+  void initState() {
+    super.initState();
+    final officeHour = widget.initialOfficeHour;
+    if (officeHour != null) {
+      day = officeHour.day;
+      startTime = _parseTime(officeHour.startTime);
+      endTime = _parseTime(officeHour.endTime);
+    }
+  }
+
+  TimeOfDay? _parseTime(String value) {
+    final parts = value.split(':');
+    if (parts.length < 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null ||
+        hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+      return null;
+    }
+    return TimeOfDay(hour: hour, minute: minute);
+  }
 
   Future<TimeOfDay?> _pickTime(TimeOfDay initialTime) {
     return showTimePicker(context: context, initialTime: initialTime);
@@ -42,7 +67,7 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
     Navigator.pop(
       context,
       DtoOfficeHour(
-        id: 0,
+        id: widget.initialOfficeHour?.id ?? 0,
         day: day!,
         startTime: _toApi(startTime!),
         endTime: _toApi(endTime!),
@@ -50,66 +75,211 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _dayPicker(BuildContext context) {
     final color = Theme.of(context).colorScheme;
 
+    return Row(
+      children: List.generate(days.length, (index) {
+        final selected = day == index;
+        final shape = StadiumBorder(
+          side: BorderSide(
+            color: selected ? color.primary : const Color(0xFFDEE2E8),
+          ),
+        );
+
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(left: index == 0 ? 0 : 4),
+            child: SizedBox(
+              height: 48,
+              child: Semantics(
+                selected: selected,
+                button: true,
+                child: Material(
+                  shape: shape,
+                  color: selected ? color.primary : color.surfaceContainer,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    customBorder: shape,
+                    onTap: () => setState(() {
+                      day = index;
+                      error = null;
+                    }),
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            days[index],
+                            style: TextStyle(
+                              color: selected ? color.onPrimary : color.onSurface,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _timeField({
+    required String label,
+    required TimeOfDay? value,
+    required TimeOfDay initialTime,
+    required ValueChanged<TimeOfDay> onChanged,
+  }) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme;
+    final formatted = value == null
+        ? "Select time"
+        : MaterialLocalizations.of(context)
+            .formatTimeOfDay(value, alwaysUse24HourFormat: false)
+            .toLowerCase();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: color.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: color.onSurface,
+            minimumSize: const Size.fromHeight(48),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            side: const BorderSide(color: Color(0xFFB1B5BD)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: () async {
+            final picked = await _pickTime(value ?? initialTime);
+            if (!mounted || picked == null) return;
+            setState(() {
+              onChanged(picked);
+              error = null;
+            });
+          },
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.schedule, color: color.primary, size: 18),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  formatted,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: value == null ? color.onSurfaceVariant : color.onSurface,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme;
+
     return AlertDialog(
-      backgroundColor: color.surface,
-      title: Text(error == null ? "Add office hour" : error!),
-      content: Padding(
-        padding: const EdgeInsets.all(8.0),
+      backgroundColor: color.surfaceContainer,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      scrollable: true,
+      title: Text(
+        widget.initialOfficeHour == null ? "Add office hour" : "Edit office hour",
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: color.onSurface,
+        ),
+      ),
+      content: SizedBox(
+        width: 340,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DropdownButtonFormField<int>(
-              initialValue: day,
-              hint: Text("Day"),
-              items: List.generate(
-                7,
-                (i) => DropdownMenuItem(value: i, child: Text(days[i])),
+            Text(
+              "Day",
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-              onChanged: (value) => setState(() {
-                day = value;
-              }),
             ),
-            SizedBox(width: 5),
-            OutlinedButton.icon(
-              icon: Icon(Icons.schedule),
-              label: Text(
-                startTime == null ? "Start Time" : startTime!.format(context),
+            const SizedBox(height: 8),
+            _dayPicker(context),
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _timeField(
+                    label: "Start time",
+                    value: startTime,
+                    initialTime: const TimeOfDay(hour: 8, minute: 0),
+                    onChanged: (value) => startTime = value,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _timeField(
+                    label: "End time",
+                    value: endTime,
+                    initialTime: const TimeOfDay(hour: 9, minute: 0),
+                    onChanged: (value) => endTime = value,
+                  ),
+                ),
+              ],
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                error!,
+                style: theme.textTheme.bodySmall?.copyWith(color: color.error),
               ),
-              onPressed: () async {
-                final picked = await _pickTime(
-                  startTime ?? TimeOfDay(hour: 8, minute: 0),
-                );
-                if (picked != null) setState(() => startTime = picked);
-              },
-            ),
-            SizedBox(width: 5),
-            OutlinedButton.icon(
-              icon: Icon(Icons.schedule),
-              label: Text(
-                endTime == null ? "End Time" : endTime!.format(context),
-              ),
-              onPressed: () async {
-                final picked = await _pickTime(
-                  endTime ?? TimeOfDay(hour: 9, minute: 0),
-                );
-                if (picked != null) setState(() => endTime = picked);
-              },
-            ),
+            ],
           ],
         ),
       ),
-
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text("Cancel"),
+          child: const Text("Cancel"),
         ),
-        ElevatedButton(onPressed: _submit, child: Text("Add")),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(100, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          ),
+          onPressed: _submit,
+          child: Text(widget.initialOfficeHour == null ? "Add" : "Save"),
+        ),
       ],
     );
   }

@@ -1,4 +1,3 @@
-
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_bloc.dart';
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_event.dart';
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_state.dart';
@@ -13,7 +12,7 @@ import 'package:appointments_projects_app/Auth/presentation/widget/password_text
 import 'package:appointments_projects_app/Auth/presentation/widget/phone_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
+import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
 
 class StudentRegisterScreen extends StatefulWidget {
   const StudentRegisterScreen({super.key});
@@ -29,16 +28,20 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
   final _nameController = TextEditingController();
   final _gpaController = TextEditingController();
 
-
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final color = Theme.of(context).colorScheme;
     return Scaffold(
-      body: BlocListener<AuthBloc,AuthState>(
-        listenWhen: (prev ,current) => current.isRegistered,
-        listener: (context,state) {
+      body: BlocListener<AuthBloc, AuthState>(
+        listenWhen: (previous, current) =>
+            !previous.isRegistered && current.isRegistered,
+        listener: (context, state) {
+          AppSnackBar.success(
+            context,
+            "Account created. Check your email to verify your account.",
+          );
+
           Navigator.pop(context);
         },
         child: Padding(
@@ -47,9 +50,11 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0,vertical: 30),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24.0,
+                    vertical: 30,
+                  ),
                   child: Container(
                     // width: 300,
                     // height: 380,
@@ -74,9 +79,9 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                             Text(
                               "FULL NAME",
                               style: text.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.8,
-                                ),
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                             SizedBox(height: 10),
                             NameTextField(nameController: _nameController),
@@ -84,9 +89,9 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                             Text(
                               "EMAIL ADDRESS",
                               style: text.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.8,
-                                ),
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                             SizedBox(height: 10),
 
@@ -96,9 +101,9 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                             Text(
                               "PASSWORD",
                               style: text.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.8,
-                                ),
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                             SizedBox(height: 10),
 
@@ -111,28 +116,32 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                             Text(
                               "EDUCATION LEVEL",
                               style: text.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.8,
-                                ),
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                             SizedBox(height: 10),
                             EducationLevelDropList(
-                              value: context.read<AuthBloc>().state.educationalLevel,
+                              value: context
+                                  .read<AuthBloc>()
+                                  .state
+                                  .educationalLevel,
                               levels: [
                                 enEducationalLevel.Bachelor,
                                 enEducationalLevel.Master,
                                 enEducationalLevel.PhD,
                               ],
-                              onChanged: (val) => context.read<AuthBloc>().add(EducationLevelChanged(educationalLevel: val))
-
+                              onChanged: (val) => context.read<AuthBloc>().add(
+                                EducationLevelChanged(educationalLevel: val),
+                              ),
                             ),
                             SizedBox(height: 10),
                             Text(
                               "GPA",
                               style: text.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.8,
-                                ),
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                             SizedBox(height: 10),
                             GpaTextField(gpaController: _gpaController),

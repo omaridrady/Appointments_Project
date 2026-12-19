@@ -2,23 +2,30 @@ import 'package:flutter/material.dart';
 
 class EmailTextField extends StatelessWidget {
   final TextEditingController emailController;
-  EmailTextField({super.key, required this.emailController});
-  final RegExp emailRegex = RegExp(
-    r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
+
+  const EmailTextField({super.key, required this.emailController});
+
+  static final RegExp emailRegex = RegExp(
+    r'^[^\s@]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$',
   );
+
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       validator: (value) {
-        if (value == null || value.isEmpty) {
+        final email = value?.trim() ?? "";
+
+        if (email.isEmpty) {
           return "Email is required";
         }
-        if (!emailRegex.hasMatch(value)) {
+
+        if (!emailRegex.hasMatch(email)) {
           return "Please enter a valid email";
         }
+
         return null;
       },
-      decoration: InputDecoration(
+      decoration: const InputDecoration(
         hintText: "name@gmail.com",
         prefixIcon: Icon(Icons.mail_outline),
       ),

@@ -1,5 +1,5 @@
+import 'package:appointments_projects_app/Helpers/app_settings.dart';
 import 'package:appointments_projects_app/Auth/presentation/screens/new_user_type_screen.dart';
-import 'package:appointments_projects_app/Helpers/Navigation/pages_navigator.dart';
 import 'package:appointments_projects_app/Helpers/Theme/app_theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -11,10 +11,20 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(MaterialApp(
-    theme: AppTheme.lightTheme,
-    debugShowCheckedModeBanner: false,
-    home: NewUserTypeScreen(),));
+  await AppSettings.instance.load();
+
+  runApp(
+    AnimatedBuilder(
+      animation: AppSettings.instance,
+      builder: (context, _) => MaterialApp(
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: AppSettings.instance.themeMode,
+        debugShowCheckedModeBanner: false,
+        home: const NewUserTypeScreen(),
+      ),
+    ),
+  );
 }
 // run this to connect to server
 

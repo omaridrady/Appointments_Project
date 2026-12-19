@@ -9,7 +9,7 @@ class NameTextField extends StatelessWidget {
     return TextFormField(
       validator: (value) {
         if (value == null || value.isEmpty) {
-          return "Email is required";
+          return "Full name is required";
         }
         return null;
       },

@@ -42,9 +42,9 @@ class RegisterProf extends AuthEvent {
     required this.email,
     required this.password,
     required this.name,
-    required this.educationLevel,
     required this.officeLocation,
     required this.slotDuration,
+    required this.educationLevel,
   });
 }
 
@@ -60,9 +60,9 @@ class RegisterGuest extends AuthEvent {
     required this.name,
     required this.phone,
   });
-
 }
-class EducationLevelChanged extends AuthEvent{
+
+class EducationLevelChanged extends AuthEvent {
   final enEducationalLevel? educationalLevel;
   EducationLevelChanged({this.educationalLevel});
 }
