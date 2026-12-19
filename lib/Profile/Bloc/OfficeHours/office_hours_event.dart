@@ -1,10 +1,10 @@
 import 'package:appointments_projects_app/models/dto_office_hour.dart';
 
-abstract class ProfileEvent {}
+abstract class OfficeHoursEvent {}
 
-class LoadOfficeHours extends ProfileEvent{}
+class LoadOfficeHours extends OfficeHoursEvent {}
 
-class AddOfficeHour extends ProfileEvent{
+class AddOfficeHour extends OfficeHoursEvent {
   final DtoOfficeHour officeHour;
   AddOfficeHour({required this.officeHour});
 }

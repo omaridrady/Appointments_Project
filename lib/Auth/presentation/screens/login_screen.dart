@@ -7,8 +7,10 @@ import 'package:appointments_projects_app/Auth/presentation/widget/email_text_fi
 import 'package:appointments_projects_app/Auth/presentation/widget/login_button.dart';
 import 'package:appointments_projects_app/Auth/presentation/widget/password_text_field.dart';
 import 'package:appointments_projects_app/Helpers/Navigation/pages_navigator.dart';
-import 'package:appointments_projects_app/Profile/Bloc/Prof/profile_bloc.dart';
-import 'package:appointments_projects_app/Profile/Bloc/Prof/profile_event.dart';
+import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_event.dart';
+import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_event.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -58,8 +60,17 @@ class _LoginScreenState extends State<LoginScreen> {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(
-                builder: (context) => BlocProvider<ProfileBloc>(
-                  create: (context) => ProfileBloc(uId: state.userId!)..add(LoadOfficeHours()),
+                builder: (context) => MultiBlocProvider(
+                  providers: [
+                    BlocProvider<OfficeHoursBloc>(
+                      create: (context) => OfficeHoursBloc(uId: state.userId!)
+                        ..add(LoadOfficeHours()),
+                    ),
+                    BlocProvider<BlockedDatesBloc>(
+                      create: (context) => BlockedDatesBloc(uId: state.userId!)
+                        ..add(LoadBlockedDates()),
+                    ),
+                  ],
                   child: PagesNavigator(),
                 ),
               ),
