@@ -60,10 +60,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       } on FirebaseAuthException catch (e) {
         String error = "An error occurred";
 
-        if (e.code == 'user-not-found') {
-          error = "No account found with this email";
-        } else if (e.code == 'wrong-password') {
-          error = "Incorrect password";
+        if (e.code == 'user-not-found' ||
+            e.code == 'wrong-password' ||
+            e.code == 'invalid-credential') {
+          error = "Incorrect email or password.";
         } else if (e.code == 'invalid-email') {
           error = "Invalid email format";
         } else if (e.code == 'user-disabled') {
@@ -83,7 +83,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       FirebaseAuth.instance.sendPasswordResetEmail(email: event.email);
     });
     on<RegisterStudent>((event, emit) async {
-      emit(state.copyWith(isLoading: true , isRegistered: false));
+      emit(state.copyWith(isLoading: true, isRegistered: false));
       DtoStudent student = DtoStudent(
         name: event.name,
         educationLevel: event.educationLevel,
@@ -118,7 +118,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
     });
     on<RegisterProf>((event, emit) async {
-      emit(state.copyWith(isLoading: true,isRegistered: false));
+      emit(state.copyWith(isLoading: true, isRegistered: false));
       DtoProf prof = DtoProf(
         name: event.name,
         educationLevel: event.educationLevel,
@@ -155,7 +155,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     });
 
     on<RegisterGuest>((event, emit) async {
-      emit(state.copyWith(isLoading: true , isRegistered: false));
+      emit(state.copyWith(isLoading: true, isRegistered: false));
       DtoGuest guest = DtoGuest(name: event.name, phone: event.phone);
       try {
         await UserService.addGuest(
@@ -185,7 +185,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(state.copyWith(errorMessage: () => error, isLoading: false));
       }
     });
-    on<EducationLevelChanged>((event,emit){
+    on<EducationLevelChanged>((event, emit) {
       emit(state.copyWith(educationLevel: event.educationalLevel));
     });
   }

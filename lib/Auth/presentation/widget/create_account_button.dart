@@ -1,7 +1,6 @@
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_bloc.dart';
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_event.dart';
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_state.dart';
-import 'package:appointments_projects_app/Auth/presentation/screens/login_screen.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

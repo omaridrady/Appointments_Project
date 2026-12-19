@@ -9,9 +9,10 @@ class PhoneTextField extends StatelessWidget {
     return TextFormField(
       validator: (value) {
         if (value == null || value.isEmpty) {
-          return "Email is required";
+          return "Phone number is required";
         }
-        if (!phoneReg.hasMatch(value.trim())) return "Invalid number";
+        if (!phoneReg.hasMatch(value.trim()))
+          return "Enter a valid phone number";
 
         return null;
       },

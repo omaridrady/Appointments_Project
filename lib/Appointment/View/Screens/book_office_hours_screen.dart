@@ -61,17 +61,36 @@ class _BookOfficeHoursViewState extends State<_BookOfficeHoursView> {
   late final DateTime _today;
   late final DateTime _lastDate;
   late DateTime _selectedDate;
-  late DateTime _weekStart;
+  late final ScrollController _dateScrollController;
   DtoAppointmentSlot? _selectedSlot;
 
-  final days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  static const _dayWidth = 58.0;
+  static const _weekdays = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+  static const _months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
 
   DateTime _addDays(DateTime date, int count) {
     return DateTime(date.year, date.month, date.day + count);
-  }
-
-  DateTime _startOfWeek(DateTime date) {
-    return _addDays(date, -(date.weekday % 7));
   }
 
   bool _isSelectable(DateTime date) {
@@ -96,7 +115,23 @@ class _BookOfficeHoursViewState extends State<_BookOfficeHoursView> {
       _selectedDate = _today;
     }
 
-    _weekStart = _startOfWeek(_selectedDate);
+    final selectedIndex = DateTime.utc(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day,
+    ).difference(DateTime.utc(_today.year, _today.month, _today.day)).inDays;
+
+    _dateScrollController = ScrollController(
+      initialScrollOffset: selectedIndex >= 5
+          ? (selectedIndex - 2) * _dayWidth
+          : 0.0,
+    );
+  }
+
+  @override
+  void dispose() {
+    _dateScrollController.dispose();
+    super.dispose();
   }
 
   List<DtoAppointmentSlot> _slotsForDay(
@@ -108,25 +143,224 @@ class _BookOfficeHoursViewState extends State<_BookOfficeHoursView> {
         .toList();
   }
 
-  void _changeWeek(int offset, List<DtoAppointmentSlot> slots) {
-    final start = _addDays(_weekStart, offset * 7);
+  String _initials(String name) {
+    final cleanName = name
+        .replaceFirst(RegExp(r'^\s*Dr\.?\s+', caseSensitive: false), '')
+        .trim();
+    if (cleanName.isEmpty) return "?";
+    final parts = cleanName.split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return "${parts.first[0]}${parts.last[0]}".toUpperCase();
+  }
 
-    var selected = start.isBefore(_today) ? _today : start;
+  String _dateLabel(DateTime date, {bool short = false}) {
+    final weekday = _weekdays[date.weekday % 7];
+    final month = _months[date.month - 1];
+    return short
+        ? "${weekday.substring(0, 3)} ${date.day} ${month.substring(0, 3)}"
+        : "$weekday ${date.day} $month";
+  }
 
-    for (final slot in slots) {
-      final date = DateUtils.dateOnly(slot.startTime);
+  Widget _professorCard(BuildContext context) {
+    final color = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final professor = widget.professor;
+    final hasLocation = professor.officeLocation.trim().isNotEmpty;
 
-      if (!date.isBefore(start) && date.isBefore(_addDays(start, 7))) {
-        selected = date;
-        break;
-      }
-    }
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: color.primaryContainer,
+            foregroundColor: color.onPrimaryContainer,
+            child: Text(
+              _initials(professor.name),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  professor.name,
+                  style: text.titleMedium?.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: color.onSurface,
+                  ),
+                ),
+                if (professor.department.trim().isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    professor.department,
+                    style: text.bodySmall?.copyWith(
+                      color: color.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      hasLocation ? Icons.location_on_outlined : Icons.schedule,
+                      size: 16,
+                      color: color.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        hasLocation
+                            ? "${professor.officeLocation} · ${professor.slotDuration} min slots"
+                            : "${professor.slotDuration} min slots",
+                        style: text.bodySmall?.copyWith(
+                          color: color.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-    setState(() {
-      _weekStart = start;
-      _selectedDate = selected;
-      _selectedSlot = null;
-    });
+  Widget _dateStrip(BuildContext context, List<DtoAppointmentSlot> slots) {
+    final color = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return SizedBox(
+      height: 94,
+      child: ListView.builder(
+        controller: _dateScrollController,
+        scrollDirection: Axis.horizontal,
+        itemExtent: _dayWidth,
+        itemCount: AppointmentSlotService.bookingWindowDays + 1,
+        itemBuilder: (context, index) {
+          final date = _addDays(_today, index);
+          final isToday = DateUtils.isSameDay(date, _today);
+          final selected = DateUtils.isSameDay(date, _selectedDate);
+          final daySlots = _slotsForDay(slots, date);
+          final blocked =
+              daySlots.isNotEmpty &&
+              daySlots.every((slot) => slot.status == SlotStatus.blocked);
+
+          final background = selected
+              ? color.primary
+              : blocked
+              ? const Color(0xFFEBEFF5)
+              : color.surfaceContainer;
+          final foreground = selected
+              ? color.onPrimary
+              : blocked
+              ? color.onSurfaceVariant
+              : color.onSurface;
+          final shape = StadiumBorder(
+            side: BorderSide(
+              color: selected
+                  ? color.primary
+                  : blocked
+                  ? const Color(0xFFEBEFF5)
+                  : const Color(0xFFDEE2E8),
+            ),
+          );
+
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Column(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  height: 70,
+                  child: Material(
+                    color: background,
+                    shape: shape,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      customBorder: shape,
+                      onTap: _isSelectable(date)
+                          ? () => setState(() {
+                              if (!DateUtils.isSameDay(_selectedDate, date)) {
+                                _selectedSlot = null;
+                              }
+                              _selectedDate = date;
+                            })
+                          : null,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _weekdays[date.weekday % 7].substring(0, 3),
+                            style: text.bodySmall?.copyWith(
+                              color: foreground,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            "${date.day}",
+                            style: text.bodyMedium?.copyWith(
+                              color: foreground,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          SizedBox(
+                            height: 6,
+                            child: isToday
+                                ? const DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: Color(0xFFF7BC49),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: SizedBox(width: 6, height: 6),
+                                  )
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  blocked
+                      ? "Blocked"
+                      : isToday
+                      ? "Today"
+                      : "",
+                  style: text.bodySmall?.copyWith(
+                    fontSize: 10,
+                    color: color.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _confirmBooking(DtoAppointmentSlot slot) async {
@@ -164,51 +398,21 @@ class _BookOfficeHoursViewState extends State<_BookOfficeHoursView> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text("Book office hours"),
+        title: Text(
+          "Book office hours",
+          style: text.titleMedium?.copyWith(
+            fontSize: 18,
+            color: color.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        toolbarHeight: 48,
+        titleSpacing: 0,
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
-      bottomNavigationBar:
-          BlocBuilder<AppointmentSlotBloc, AppointmentSlotState>(
-            builder: (context, state) {
-              final slot = _selectedSlot;
-
-              if (slot == null || !state.isSuccess) {
-                return const SizedBox.shrink();
-              }
-
-              final date = localizations.formatMediumDate(slot.startTime);
-
-              final time = localizations.formatTimeOfDay(
-                TimeOfDay.fromDateTime(slot.startTime),
-              );
-
-              return SafeArea(
-                top: false,
-                minimum: const EdgeInsets.all(16),
-                child: FilledButton(
-                  onPressed: state.isBooking || state.bookingSuccess
-                      ? null
-                      : () => _confirmBooking(slot),
-                  child: state.isBooking
-                      ? const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        )
-                      : Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text("Book $date · $time"),
-                        ),
-                ),
-              );
-            },
-          ),
       body: SafeArea(
         top: false,
         child: BlocConsumer<AppointmentSlotBloc, AppointmentSlotState>(
@@ -259,165 +463,33 @@ class _BookOfficeHoursViewState extends State<_BookOfficeHoursView> {
                 .where((slot) => slot.status == SlotStatus.available)
                 .length;
 
+            final selectedSlot = _selectedSlot;
+
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: color.surfaceContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.professor.name, style: text.titleMedium),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.schedule,
-                            size: 16,
-                            color: color.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            "${widget.professor.slotDuration} min per slot",
-                            style: text.bodySmall?.copyWith(
-                              color: color.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      tooltip: "Previous week",
-                      onPressed: _weekStart.isAfter(_startOfWeek(_today))
-                          ? () => _changeWeek(-1, state.slots)
-                          : null,
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: Text(
-                        localizations.formatMonthYear(_weekStart),
-                        textAlign: TextAlign.center,
-                        style: text.titleMedium,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: "Next week",
-                      onPressed: !_addDays(_weekStart, 7).isAfter(_lastDate)
-                          ? () => _changeWeek(1, state.slots)
-                          : null,
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
-
-                Row(
-                  children: List.generate(7, (index) {
-                    final date = _addDays(_weekStart, index);
-
-                    final enabled = _isSelectable(date);
-
-                    final selected = DateUtils.isSameDay(date, _selectedDate);
-
-                    final daySlots = _slotsForDay(state.slots, date);
-
-                    final blocked =
-                        daySlots.isNotEmpty &&
-                        daySlots.every(
-                          (slot) => slot.status == SlotStatus.blocked,
-                        );
-
-                    final background = selected
-                        ? color.primaryContainer
-                        : blocked
-                        ? color.errorContainer
-                        : color.surfaceContainer;
-
-                    final foreground = !enabled
-                        ? color.onSurface.withValues(alpha: 0.35)
-                        : selected
-                        ? color.onPrimaryContainer
-                        : blocked
-                        ? color.onErrorContainer
-                        : color.onSurface;
-
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Material(
-                          color: background,
-                          borderRadius: BorderRadius.circular(12),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: enabled
-                                ? () => setState(() {
-                                    if (!DateUtils.isSameDay(
-                                      _selectedDate,
-                                      date,
-                                    )) {
-                                      _selectedSlot = null;
-                                    }
-
-                                    _selectedDate = date;
-                                  })
-                                : null,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    days[index],
-                                    style: text.bodySmall?.copyWith(
-                                      color: foreground,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "${date.day}",
-                                    style: text.bodyMedium?.copyWith(
-                                      color: foreground,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-
+                _professorCard(context),
                 const SizedBox(height: 24),
-
+                _dateStrip(context, state.slots),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        localizations.formatMediumDate(_selectedDate),
-                        style: text.titleMedium,
+                        _dateLabel(_selectedDate),
+                        style: text.titleMedium?.copyWith(fontSize: 16),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       "${slots.length} slots · $availableCount free",
-                      style: text.bodySmall,
+                      style: text.bodySmall?.copyWith(
+                        color: color.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 12),
 
                 if (slots.isEmpty)
@@ -457,6 +529,37 @@ class _BookOfficeHoursViewState extends State<_BookOfficeHoursView> {
                       );
                     },
                   ),
+                if (selectedSlot != null && state.isSuccess) ...[
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: color.primary,
+                      foregroundColor: color.onPrimary,
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: state.isBooking || state.bookingSuccess
+                        ? null
+                        : () => _confirmBooking(selectedSlot),
+                    child: state.isBooking
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            "Book ${_dateLabel(selectedSlot.startTime, short: true)} · "
+                            "${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(selectedSlot.startTime)).toLowerCase()}",
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                ],
               ],
             );
           },

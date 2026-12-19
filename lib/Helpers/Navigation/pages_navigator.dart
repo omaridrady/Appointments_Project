@@ -1,3 +1,7 @@
+import 'package:appointments_projects_app/Auth/presentation/screens/new_user_type_screen.dart';
+import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:appointments_projects_app/Appointment/View/Screens/appointment_screen.dart';
 import 'package:appointments_projects_app/Helpers/Navigation/custom_nav_bar.dart';
 import 'package:appointments_projects_app/Home/View/Screens/home_screen.dart';
@@ -22,6 +26,30 @@ class PagesNavigator extends StatefulWidget {
 }
 
 class _PagesNavigatorState extends State<PagesNavigator> {
+  Future<void> _logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await FirebaseAuth.instance.signOut();
+
+    // Once Firebase has signed out, the protected pages must be removed
+    // even if cleaning up the cached uid fails.
+    bool cleared = false;
+    try {
+      cleared = await prefs.remove('uid');
+    } catch (_) {
+      debugPrint('Could not remove the cached user id.');
+    }
+
+    if (!mounted) return;
+    if (!cleared) {
+      AppSnackBar.warning(context, 'Could not clear saved login data.');
+    }
+
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const NewUserTypeScreen()),
+      (route) => false,
+    );
+  }
+
   int _selectedIndex = 0;
   final PageController _pageController = PageController();
 
@@ -43,25 +71,37 @@ class _PagesNavigatorState extends State<PagesNavigator> {
       AppointmentScreen(userType: widget.userType, userId: widget.userId),
       TeamScreen(),
       ProjectScreen(),
-      ProfileScreen(),
+      ProfileScreen(userType: widget.userType, onLogout: _logout),
     ];
 
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.only(top: 10, right: 16, left: 16),
-        child: PageView(
-          controller: _pageController,
-          children: pages,
-          onPageChanged: (index) => setState(() {
-            _selectedIndex = index;
-          }),
-        ),
+      body: PageView(
+        controller: _pageController,
+        children: [
+          ...pages.take(pages.length - 1).map(
+            (page) => Padding(
+              padding: const EdgeInsets.only(
+                top: 10,
+                right: 16,
+                left: 16,
+              ),
+              child: page,
+            ),
+          ),
+          pages.last,
+        ],
+        onPageChanged: (index) => setState(() {
+          _selectedIndex = index;
+        }),
       ),
-      bottomNavigationBar: CustomNavBar(
-        selectedIndex: _selectedIndex,
-        onTapChange: (index) {
-          _pageController.jumpToPage(index);
-        },
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: CustomNavBar(
+          selectedIndex: _selectedIndex,
+          onTapChange: (index) {
+            _pageController.jumpToPage(index);
+          },
+        ),
       ),
     );
   }
