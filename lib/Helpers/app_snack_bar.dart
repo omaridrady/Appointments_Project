@@ -25,14 +25,6 @@ abstract final class AppSnackBar {
     const Color(0xFF825200),
   );
 
-  static void info(BuildContext context, String message) => _show(
-    context,
-    message,
-    Icons.info_outline,
-    const Color(0xFFE3ECFC),
-    const Color(0xFF28559A),
-  );
-
   static void _show(
     BuildContext context,
     String message,

@@ -24,15 +24,15 @@ class ProfileService {
     final response = await http.post(
       Uri.parse("${ApiConfig.baseUrl}/User/prof/$profId/officehours"),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(officeHour.toJson())
+      body: jsonEncode(officeHour.toJson()),
     );
-    if(response.statusCode == 200){
+    if (response.statusCode == 200) {
       return DtoOfficeHour.fromJson(jsonDecode(response.body));
     }
-    if(response.statusCode == 400){
+    if (response.statusCode == 400) {
       throw Exception(response.body);
     }
-    if(response.statusCode == 409){
+    if (response.statusCode == 409) {
       throw Exception(response.body);
     }
     throw Exception("something went wrong");
@@ -70,4 +70,46 @@ class ProfileService {
     throw Exception("Could not block the date ${response.statusCode}");
   }
 
+  static Future<DtoOfficeHour> editOfficeHour(
+    DtoOfficeHour officeHour,
+    String profId,
+  ) async {
+    final response = await http.put(
+      Uri.parse(
+        "${ApiConfig.baseUrl}/User/prof/$profId/officeHour/${officeHour.id}",
+      ),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(officeHour.toJson()),
+    );
+    if (response.statusCode == 200) {
+      return DtoOfficeHour.fromJson(jsonDecode(response.body));
+    }
+    if (response.statusCode == 400) {
+      throw Exception(response.body);
+    }
+    if (response.statusCode == 409) {
+      throw Exception(response.body);
+    }
+    throw Exception("something went wrong");
+  }
+
+  static Future<void> deleteOfficeHour(int id) async {
+    final response = await http.delete(
+      Uri.parse("${ApiConfig.baseUrl}/User/officeHour/$id"),
+    );
+    if (response.statusCode == 204) {
+      return;
+    }
+    throw Exception("Could not delete office hour ${response.statusCode}");
+  }
+
+  static Future<void> deleteBlockedDate(int id) async {
+    final response = await http.delete(
+      Uri.parse("${ApiConfig.baseUrl}/User/blockeddate/$id"),
+    );
+    if (response.statusCode == 204) {
+      return;
+    }
+    throw Exception("Could not delete blocked date ${response.statusCode}");
+  }
 }

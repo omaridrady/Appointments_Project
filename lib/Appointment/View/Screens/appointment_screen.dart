@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:appointments_projects_app/Appointment/Data/appointment_service.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/appointment_bloc.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/appointment_event.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/appointment_state.dart';
 import 'package:appointments_projects_app/Appointment/View/Widgets/appointment_card.dart';
 import 'package:appointments_projects_app/Appointment/View/Screens/new_appointment_screen.dart';
 import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
+import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/models/dto_appointment.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 
 enum AppointmentFilter { today, upcoming, past, cancelled }
 
-class AppointmentScreen extends StatelessWidget {
+// The AppointmentBloc is created once after login (login_screen.dart),
+// so this screen only reads it; it doesn't create its own.
+class AppointmentScreen extends StatefulWidget {
   final enUserType userType;
   final String userId;
 
@@ -23,30 +25,10 @@ class AppointmentScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => AppointmentBloc(
-        fetchAppointments: () => AppointmentService.getAppointmentsForUser(
-          userId: userId,
-          userType: userType,
-        ),
-      )..add(LoadAppointments()),
-      child: _AppointmentView(userType: userType, userId: userId),
-    );
-  }
+  State<AppointmentScreen> createState() => _AppointmentScreenState();
 }
 
-class _AppointmentView extends StatefulWidget {
-  final enUserType userType;
-  final String userId;
-
-  const _AppointmentView({required this.userType, required this.userId});
-
-  @override
-  State<_AppointmentView> createState() => _AppointmentScreenState();
-}
-
-class _AppointmentScreenState extends State<_AppointmentView> {
+class _AppointmentScreenState extends State<AppointmentScreen> {
   late AppointmentFilter selectedFilter;
 
   @override
@@ -65,30 +47,32 @@ class _AppointmentScreenState extends State<_AppointmentView> {
       case AppointmentFilter.today:
         return appointments.where((appointment) {
           return DateUtils.isSameDay(appointment.startTime, now) &&
-              appointment.status != AppointmentStatus.cancelled;
+              appointment.status != enAppointmentStatus.cancelled;
         }).toList();
 
       case AppointmentFilter.upcoming:
         return appointments.where((appointment) {
-          return appointment.status == AppointmentStatus.confirmed &&
+          return appointment.status == enAppointmentStatus.booked &&
               !appointment.startTime.isBefore(now);
         }).toList();
 
       case AppointmentFilter.past:
         return appointments.where((appointment) {
-          return appointment.status != AppointmentStatus.cancelled &&
+          return appointment.status != enAppointmentStatus.cancelled &&
               appointment.startTime.isBefore(now);
         }).toList();
 
       case AppointmentFilter.cancelled:
         return appointments.where((appointment) {
-          return appointment.status == AppointmentStatus.cancelled;
+          return appointment.status == enAppointmentStatus.cancelled;
         }).toList();
     }
   }
 
   Future<void> _confirmCancellation(DtoAppointment appointment) async {
+    final bloc = context.read<AppointmentBloc>(); // read it before the await
     final isProfessor = widget.userType == enUserType.professor;
+    final color = Theme.of(context).colorScheme;
 
     String reason = "";
 
@@ -97,6 +81,11 @@ class _AppointmentScreenState extends State<_AppointmentView> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           scrollable: true,
+          backgroundColor: color.surfaceContainer,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
           title: const Text("Cancel appointment?"),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -107,7 +96,6 @@ class _AppointmentScreenState extends State<_AppointmentView> {
                     ? "Enter the reason for cancelling this appointment."
                     : "Are you sure you want to cancel this appointment?",
               ),
-
               if (isProfessor) ...[
                 const SizedBox(height: 16),
                 TextField(
@@ -117,9 +105,7 @@ class _AppointmentScreenState extends State<_AppointmentView> {
                     border: OutlineInputBorder(),
                   ),
                   onChanged: (value) {
-                    setDialogState(() {
-                      reason = value.trim();
-                    });
+                    setDialogState(() => reason = value.trim());
                   },
                 ),
               ],
@@ -130,12 +116,12 @@ class _AppointmentScreenState extends State<_AppointmentView> {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text("Keep appointment"),
             ),
-
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(dialogContext).colorScheme.error,
-                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: color.error,
+                foregroundColor: color.onError,
               ),
+              // The professor must write a reason; the student doesn't.
               onPressed: isProfessor && reason.isEmpty
                   ? null
                   : () => Navigator.pop(dialogContext, true),
@@ -146,30 +132,55 @@ class _AppointmentScreenState extends State<_AppointmentView> {
       ),
     );
 
-    if (!mounted || confirmed != true) return;
-
-    final bloc = context.read<AppointmentBloc>();
-
-    if (bloc.state.isBusy) return;
+    if (confirmed != true) return;
 
     bloc.add(
       CancelAppointment(
-        appointmentId: appointment.id,
-        userId: widget.userId,
-        userType: widget.userType,
+        id: appointment.id,
         cancellationReason: isProfessor ? reason : null,
       ),
     );
   }
 
-  void _markAttendance(DtoAppointment appointment, AppointmentStatus status) {
-    context.read<AppointmentBloc>().add(
-      MarkAppointmentAttendance(
-        appointmentId: appointment.id,
-        userId: widget.userId,
-        userType: widget.userType,
-        status: status,
+  Future<void> _confirmAttendance(
+    DtoAppointment appointment,
+    enAppointmentStatus status,
+  ) async {
+    final bloc = context.read<AppointmentBloc>(); // read it before the await
+    final isAttended = status == enAppointmentStatus.attended;
+    final color = Theme.of(context).colorScheme;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: color.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(isAttended ? "Mark as attended?" : "Mark as no-show?"),
+        content: const Text("This can't be changed later."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isAttended ? color.primary : color.error,
+              foregroundColor: isAttended ? color.onPrimary : color.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(isAttended ? "Attended" : "No-show"),
+          ),
+        ],
       ),
+    );
+
+    if (confirmed != true) return;
+
+    bloc.add(
+      isAttended
+          ? AttendedAppointment(id: appointment.id)
+          : NoShowAppointment(id: appointment.id),
     );
   }
 
@@ -179,51 +190,29 @@ class _AppointmentScreenState extends State<_AppointmentView> {
   ) {
     final isProfessor = widget.userType == enUserType.professor;
 
-    final ownsAppointment = isProfessor
-        ? appointment.professorId == widget.userId
-        : appointment.userId == widget.userId;
-
+    // Same rules as the API: only booked appointments can change;
+    // cancel before the start time, attended/no-show after it.
+    final isBooked = appointment.status == enAppointmentStatus.booked;
     final hasStarted = !appointment.startTime.isAfter(DateTime.now());
 
-    final isConfirmed = appointment.status == AppointmentStatus.confirmed;
+    final canCancel = isBooked && !hasStarted;
+    final canMarkAttendance = isProfessor && isBooked && hasStarted;
 
-    final canCancel = ownsAppointment && isConfirmed && !hasStarted;
-
-    final canMarkAttendance =
-        isProfessor && ownsAppointment && isConfirmed && hasStarted;
-
-    final showNoShowCount =
-        isProfessor &&
-        appointment.attendeeType == enUserType.student &&
-        appointment.userId != null;
+    // While any request is running, the buttons are disabled.
+    final isBusy = state.appointmentStatus == enStatus.loading;
 
     return AppointmentCard(
       appointment: appointment,
       showAttendee: isProfessor,
-
-      noShowCount: showNoShowCount
-          ? AppointmentService.getStudentNoShowCount(appointment.userId!)
-          : null,
-
       showCancel: canCancel,
-
-      isCancelling: state.cancellingAppointmentId == appointment.id,
-
-      onCancel: canCancel && !state.isBusy
-          ? () => _confirmCancellation(appointment)
-          : null,
-
+      onCancel: isBusy ? null : () => _confirmCancellation(appointment),
       showAttendanceActions: canMarkAttendance,
-
-      isMarkingAttendance: state.markingAppointmentId == appointment.id,
-
-      onAttended: canMarkAttendance && !state.isBusy
-          ? () => _markAttendance(appointment, AppointmentStatus.attended)
-          : null,
-
-      onNoShow: canMarkAttendance && !state.isBusy
-          ? () => _markAttendance(appointment, AppointmentStatus.noShow)
-          : null,
+      onAttended: isBusy
+          ? null
+          : () => _confirmAttendance(appointment, enAppointmentStatus.attended),
+      onNoShow: isBusy
+          ? null
+          : () => _confirmAttendance(appointment, enAppointmentStatus.noShow),
     );
   }
 
@@ -375,44 +364,42 @@ class _AppointmentScreenState extends State<_AppointmentView> {
             // Appointments list
             Expanded(
               child: BlocConsumer<AppointmentBloc, AppointmentState>(
+                // A failure while the list is already shown (e.g. a reload
+                // failed) shows a snack bar and keeps the list.
+                // Only while this screen is on top: the booking screen shares
+                // this bloc and shows its own errors.
                 listenWhen: (previous, current) =>
-                    previous.cancellationSuccess !=
-                        current.cancellationSuccess ||
-                    previous.cancellationErrorMessage !=
-                        current.cancellationErrorMessage ||
-                    previous.attendanceSuccess != current.attendanceSuccess ||
-                    previous.attendanceErrorMessage !=
-                        current.attendanceErrorMessage,
+                    previous.appointmentStatus != current.appointmentStatus &&
+                    current.appointmentStatus == enStatus.failure &&
+                    current.appointments.isNotEmpty &&
+                    (ModalRoute.of(context)?.isCurrent ?? true),
 
                 listener: (context, state) {
-                  if (state.cancellationSuccess) {
-                    setState(() {
-                      selectedFilter = AppointmentFilter.cancelled;
-                    });
-
-                    AppSnackBar.success(
-                      context,
-                      "Appointment cancelled successfully",
-                    );
-                  } else if (state.cancellationErrorMessage != null) {
-                    AppSnackBar.error(context, state.cancellationErrorMessage!);
-                  } else if (state.attendanceSuccess) {
-                    AppSnackBar.success(
-                      context,
-                      "Attendance updated successfully",
-                    );
-                  } else if (state.attendanceErrorMessage != null) {
-                    AppSnackBar.error(context, state.attendanceErrorMessage!);
-                  }
+                  AppSnackBar.error(
+                    context,
+                    state.errorMessage ?? "Something went wrong",
+                  );
                 },
 
                 builder: (context, state) {
-                  if (state.errorMessage != null) {
+                  final isEmpty = state.appointments.isEmpty;
+
+                  // Nothing loaded yet: big spinner.
+                  if (isEmpty &&
+                      (state.appointmentStatus == enStatus.initial ||
+                          state.appointmentStatus == enStatus.loading)) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  // Loading failed and there is nothing to show: error + retry.
+                  if (isEmpty && state.appointmentStatus == enStatus.failure) {
                     return Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(state.errorMessage!),
+                          Text(
+                            state.errorMessage ?? "Failed to load appointments",
+                          ),
                           const SizedBox(height: 12),
                           TextButton(
                             onPressed: () {
@@ -425,10 +412,6 @@ class _AppointmentScreenState extends State<_AppointmentView> {
                         ],
                       ),
                     );
-                  }
-
-                  if (state.isLoading || !state.isSuccess) {
-                    return const Center(child: CircularProgressIndicator());
                   }
 
                   final visibleAppointments =
@@ -477,29 +460,23 @@ class _AppointmentScreenState extends State<_AppointmentView> {
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: FloatingActionButton.extended(
-                      onPressed: () async {
-                        final booked = await Navigator.of(context).push<bool>(
+                      onPressed: () {
+                        // A pushed screen is not under the providers from
+                        // login, so the same AppointmentBloc is passed along.
+                        final appointmentBloc = context.read<AppointmentBloc>();
+
+                        // The booking screen shows the success message and
+                        // comes back here with popUntil; the new appointment
+                        // is already in the bloc's list.
+                        Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => NewAppointmentScreen(
-                              userType: widget.userType,
-                              userId: widget.userId,
+                            builder: (_) => BlocProvider.value(
+                              value: appointmentBloc,
+                              child: NewAppointmentScreen(
+                                userId: widget.userId,
+                              ),
                             ),
                           ),
-                        );
-
-                        if (!context.mounted || booked != true) {
-                          return;
-                        }
-
-                        setState(() {
-                          selectedFilter = AppointmentFilter.upcoming;
-                        });
-
-                        context.read<AppointmentBloc>().add(LoadAppointments());
-
-                        AppSnackBar.success(
-                          context,
-                          "Appointment booked successfully",
                         );
                       },
                       elevation: 0,

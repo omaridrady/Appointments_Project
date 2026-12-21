@@ -1,94 +1,93 @@
-import 'package:appointments_projects_app/models/user_type.dart';
+import 'package:appointments_projects_app/models/dtoGuest.dart';
+import 'package:appointments_projects_app/models/dto_student.dart';
 
-enum AppointmentStatus { confirmed, cancelled, attended, noShow }
+/// Same values as the API's enAppointmentStatus (sent in camelCase).
+enum enAppointmentStatus { booked, cancelled, attended, noShow }
 
-enum MeetingType { general, project }
-
+/// An appointment as the API returns it: dtoGetVisitorAppointment has the
+/// professor fields, dtoGetProfAppointment has the student or the guest.
+///
+/// Field names match the API's JSON, so fromJson/toJson use them directly.
+/// note is app-only for now (the API doesn't have it yet).
 class DtoAppointment {
   final int id;
-  final String professorId;
-  final String professorName;
-  final String reason;
-  final String? note;
   final DateTime startTime;
-  final String location;
-  final AppointmentStatus status;
-  final String? userId;
-  final DateTime? endTime;
-  final MeetingType meetingType;
-  final String? teamId;
+  final DateTime endTime;
+  final String reason;
   final String? cancellationReason;
-  final enUserType attendeeType;
+  final enAppointmentStatus status;
+  final String profId;
+  final String profName;
+  final String officeLocation;
+
+  // Only in the professor's list, and only one of them is filled.
+  final DtoStudent? student;
+  final DtoGuest? guest;
+
+  final String? note;
 
   DtoAppointment({
-    this.cancellationReason,
     required this.id,
-    required this.professorId,
-    required this.professorName,
-    required this.reason,
-    this.note,
     required this.startTime,
-    required this.location,
+    required this.endTime,
+    required this.reason,
+    this.cancellationReason,
     required this.status,
-    this.userId,
-    this.endTime,
-    this.meetingType = MeetingType.general,
-    this.teamId,
-    this.attendeeType = enUserType.student,
+    required this.profId,
+    required this.profName,
+    required this.officeLocation,
+    this.student,
+    this.guest,
+    this.note,
   });
+
   DtoAppointment withStatus(
-    AppointmentStatus newStatus, {
+    enAppointmentStatus newStatus, {
     String? cancellationReason,
   }) {
     return DtoAppointment(
       id: id,
-      professorId: professorId,
-      professorName: professorName,
-      reason: reason,
-      note: note,
       startTime: startTime,
-      location: location,
-      status: newStatus,
-      userId: userId,
-      attendeeType: attendeeType,
       endTime: endTime,
-      meetingType: meetingType,
-      teamId: teamId,
+      reason: reason,
       cancellationReason: cancellationReason ?? this.cancellationReason,
+      status: newStatus,
+      profId: profId,
+      profName: profName,
+      officeLocation: officeLocation,
+      student: student,
+      guest: guest,
+      note: note,
     );
   }
 
   factory DtoAppointment.fromJson(Map<String, dynamic> json) => DtoAppointment(
-    cancellationReason: json["cancellationReason"] as String?,
     id: json["id"],
-    professorId: json["professorId"],
-    professorName: json["professorName"],
-    reason: json["reason"] ?? "",
-    note: json["note"] as String?,
     startTime: DateTime.parse(json["startTime"]),
-    location: json["location"],
-    status: AppointmentStatus.values.byName(json["status"]),
-    userId: json["userId"],
-    endTime: json["endTime"] == null ? null : DateTime.parse(json["endTime"]),
-    meetingType: MeetingType.values.byName(json["meetingType"] ?? "general"),
-    teamId: json["teamId"],
-    attendeeType: enUserType.values.byName(json["attendeeType"] ?? "student"),
+    endTime: DateTime.parse(json["endTime"]),
+    reason: json["reason"] ?? "",
+    cancellationReason: json["cancellationReason"],
+    status: enAppointmentStatus.values.byName(json["status"]),
+    profId: json["profId"] ?? "",
+    profName: json["profName"] ?? "",
+    officeLocation: json["officeLocation"] ?? "",
+    student: json["student"] == null
+        ? null
+        : DtoStudent.fromJson(json["student"]),
+    guest: json["guest"] == null ? null : DtoGuest.fromJson(json["guest"]),
+    note: json["note"],
   );
 
   Map<String, dynamic> toJson() => {
     "id": id,
-    "professorId": professorId,
-    "professorName": professorName,
-    "reason": reason,
-    if (note != null) "note": note,
     "startTime": startTime.toIso8601String(),
-    "location": location,
-    "status": status.name,
-    "userId": userId,
-    "endTime": endTime?.toIso8601String(),
-    "meetingType": meetingType.name,
-    "teamId": teamId,
+    "endTime": endTime.toIso8601String(),
+    "reason": reason,
     if (cancellationReason != null) "cancellationReason": cancellationReason,
-    "attendeeType": attendeeType.name,
+    "status": status.name,
+    "profId": profId,
+    "profName": profName,
+    "officeLocation": officeLocation,
+    if (note != null) "note": note,
   };
 }

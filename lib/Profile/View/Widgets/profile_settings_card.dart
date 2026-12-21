@@ -106,7 +106,8 @@ class _ProfileSettingsCardState extends State<ProfileSettingsCard> {
                 value: _settings.notificationsEnabled,
                 onChanged: _saving
                     ? null
-                    : (value) => _save(_settings.setNotificationsEnabled, value),
+                    : (value) =>
+                          _save(_settings.setNotificationsEnabled, value),
               ),
               Divider(height: 1, color: color.outlineVariant),
               SwitchListTile(
@@ -124,10 +125,7 @@ class _ProfileSettingsCardState extends State<ProfileSettingsCard> {
               Divider(height: 1, color: color.outlineVariant),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                leading: Icon(
-                  Icons.logout_rounded,
-                  color: color.error,
-                ),
+                leading: Icon(Icons.logout_rounded, color: color.error),
                 title: Text(
                   'Log out',
                   style: theme.textTheme.bodyMedium?.copyWith(

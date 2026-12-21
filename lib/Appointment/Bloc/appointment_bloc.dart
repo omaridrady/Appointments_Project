@@ -1,3 +1,5 @@
+import 'package:appointments_projects_app/Helpers/en_status.dart';
+import 'package:appointments_projects_app/models/dto_slots.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/appointment_event.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/appointment_state.dart';
@@ -6,152 +8,152 @@ import 'package:appointments_projects_app/models/dto_appointment.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 
 class AppointmentBloc extends Bloc<AppointmentEvent, AppointmentState> {
-  AppointmentBloc({
-    Future<List<DtoAppointment>> Function()? fetchAppointments,
-    Future<DtoAppointment> Function(CancelAppointment)? cancelAppointment,
-  }) : super(const AppointmentState()) {
-    final load = fetchAppointments ?? AppointmentService.getAppointments;
-
-    final cancel =
-        cancelAppointment ??
-        (CancelAppointment event) {
-          if (event.userType == enUserType.professor) {
-            return AppointmentService.cancelProfessorAppointment(
-              appointmentId: event.appointmentId,
-              userId: event.userId,
-              userType: event.userType,
-              cancellationReason: event.cancellationReason ?? "",
-            );
-          }
-
-          return AppointmentService.cancelAppointment(
-            appointmentId: event.appointmentId,
-            userId: event.userId,
-            userType: event.userType,
-          );
-        };
-
+  AppointmentBloc({required String uid, required enUserType userType})
+    : super(const AppointmentState()) {
     on<LoadAppointments>((event, emit) async {
-      if (state.isLoading || state.isCancelling) {
-        return;
-      }
-
-      emit(
-        state.copyWith(
-          isLoading: true,
-          isSuccess: false,
-          errorMessage: () => null,
-          cancellationSuccess: false,
-          cancellationErrorMessage: () => null,
-          attendanceSuccess: false,
-          attendanceErrorMessage: () => null,
-        ),
-      );
-
+      emit(state.copyWith(appointmentStatus: enStatus.loading));
       try {
-        final appointments = await load();
-
+        final List<DtoAppointment> fetchedAppointments =
+            userType == enUserType.professor
+            ? await AppointmentService.getProfAppointments(uid)
+            : await AppointmentService.getAppointments(uid);
         emit(
           state.copyWith(
-            appointments: appointments,
-            isLoading: false,
-            isSuccess: true,
+            appointments: fetchedAppointments,
+            appointmentStatus: enStatus.success,
           ),
         );
       } catch (e) {
         emit(
           state.copyWith(
-            isLoading: false,
-            isSuccess: false,
-            errorMessage: () => "Failed to load appointments",
+            appointmentStatus: enStatus.failure,
+            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+          ),
+        );
+      }
+    });
+    on<AddAppointment>((event, emit) async {
+      emit(state.copyWith(appointmentStatus: enStatus.loading));
+      try {
+        final DtoAppointment added = await AppointmentService.addAppointment(
+          event.appointment,
+          event.visitorId,
+          event.profId,
+        );
+        final list = [...state.appointments, added]
+          ..sort((a, b) => a.startTime.compareTo(b.startTime));
+        emit(
+          state.copyWith(
+            appointments: list,
+            appointmentStatus: enStatus.success,
+          ),
+        );
+      } catch (e) {
+        emit(
+          state.copyWith(
+            appointmentStatus: enStatus.failure,
+            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
           ),
         );
       }
     });
 
     on<CancelAppointment>((event, emit) async {
-      if (state.isLoading || state.isBusy) {
-        return;
-      }
-
-      emit(
-        state.copyWith(
-          cancellingAppointmentId: () => event.appointmentId,
-          cancellationSuccess: false,
-          cancellationErrorMessage: () => null,
-          attendanceSuccess: false,
-          attendanceErrorMessage: () => null,
-        ),
-      );
-
+      emit(state.copyWith(appointmentStatus: enStatus.loading));
       try {
-        final cancelledAppointment = await cancel(event);
-
-        final updatedAppointments = state.appointments.map((appointment) {
-          return appointment.id == cancelledAppointment.id
-              ? cancelledAppointment
-              : appointment;
-        }).toList();
-
+        final DtoAppointment cancelled =
+            await AppointmentService.cancelAppointment(
+              event.id,
+              event.cancellationReason,
+            );
+        // withStatus keeps the student/guest, which this response doesn't have.
+        final list = state.appointments
+            .map(
+              (a) => a.id == cancelled.id
+                  ? a.withStatus(
+                      cancelled.status,
+                      cancellationReason: cancelled.cancellationReason,
+                    )
+                  : a,
+            )
+            .toList();
         emit(
           state.copyWith(
-            appointments: updatedAppointments,
-            cancellingAppointmentId: () => null,
-            cancellationSuccess: true,
+            appointments: list,
+            appointmentStatus: enStatus.success,
           ),
         );
       } catch (e) {
         emit(
           state.copyWith(
-            cancellingAppointmentId: () => null,
-            cancellationSuccess: false,
-            cancellationErrorMessage: () => e is StateError
-                ? e.message.toString()
-                : "Failed to cancel appointment",
+            appointmentStatus: enStatus.failure,
+            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
           ),
         );
       }
     });
-    on<MarkAppointmentAttendance>((event, emit) async {
-      if (state.isLoading || state.isBusy) return;
 
-      emit(
-        state.copyWith(
-          markingAppointmentId: () => event.appointmentId,
-          attendanceSuccess: false,
-          attendanceErrorMessage: () => null,
-          cancellationSuccess: false,
-          cancellationErrorMessage: () => null,
-        ),
-      );
-
+    on<AttendedAppointment>((event, emit) async {
+      emit(state.copyWith(appointmentStatus: enStatus.loading));
       try {
-        final updated = await AppointmentService.markAttendance(
-          appointmentId: event.appointmentId,
-          userId: event.userId,
-          userType: event.userType,
-          status: event.status,
-        );
-
-        final updatedAppointments = state.appointments.map((appointment) {
-          return appointment.id == updated.id ? updated : appointment;
-        }).toList();
-
+        final DtoAppointment attended =
+            await AppointmentService.attendedAppointment(event.id);
+        final list = state.appointments
+            .map((a) => a.id == attended.id ? a.withStatus(attended.status) : a)
+            .toList();
         emit(
           state.copyWith(
-            appointments: updatedAppointments,
-            markingAppointmentId: () => null,
-            attendanceSuccess: true,
+            appointments: list,
+            appointmentStatus: enStatus.success,
           ),
         );
       } catch (e) {
         emit(
           state.copyWith(
-            markingAppointmentId: () => null,
-            attendanceSuccess: false,
-            attendanceErrorMessage: () => e is StateError
-                ? e.message.toString()
-                : "Failed to mark attendance",
+            appointmentStatus: enStatus.failure,
+            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+          ),
+        );
+      }
+    });
+
+    on<NoShowAppointment>((event, emit) async {
+      emit(state.copyWith(appointmentStatus: enStatus.loading));
+      try {
+        final DtoAppointment noShow =
+            await AppointmentService.noShowAppointment(event.id);
+        final list = state.appointments
+            .map((a) => a.id == noShow.id ? a.withStatus(noShow.status) : a)
+            .toList();
+        emit(
+          state.copyWith(
+            appointments: list,
+            appointmentStatus: enStatus.success,
+          ),
+        );
+      } catch (e) {
+        emit(
+          state.copyWith(
+            appointmentStatus: enStatus.failure,
+            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+          ),
+        );
+      }
+    });
+
+    on<LoadAppointmentSlots>((event, emit) async {
+      emit(state.copyWith(slotStatus: enStatus.loading, slots: const []));
+      try {
+        List<DtoSlots> slots = await AppointmentService.getAppointmentSlots(
+          event.profId,
+          event.date,
+        );
+        emit(state.copyWith(slotStatus: enStatus.success, slots: slots));
+      } catch (e) {
+        emit(
+          state.copyWith(
+            slotStatus: enStatus.failure,
+            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
           ),
         );
       }

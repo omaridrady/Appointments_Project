@@ -7,4 +7,7 @@ class AddBlockedDate extends BlockedDatesEvent {
   AddBlockedDate({required this.date});
 }
 
-
+class DeleteBlockedDate extends BlockedDatesEvent {
+  final int id;
+  DeleteBlockedDate({required this.id});
+}

@@ -1,13 +1,3 @@
-// To parse this JSON data, do
-//
-//     final dtoOfficeHour = dtoOfficeHourFromJson(jsonString);
-
-import 'dart:convert';
-
-DtoOfficeHour dtoOfficeHourFromJson(String str) => DtoOfficeHour.fromJson(json.decode(str));
-
-String dtoOfficeHourToJson(DtoOfficeHour data) => json.encode(data.toJson());
-
 class DtoOfficeHour {
   final int id;
   final int day;
@@ -21,9 +11,19 @@ class DtoOfficeHour {
     required this.endTime,
   });
 
+  static const _dayNames = [
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+  ];
+
   factory DtoOfficeHour.fromJson(Map<String, dynamic> json) => DtoOfficeHour(
     id: json["id"],
-    day: json["day"],
+    day: json["day"] is int ? json["day"] : _dayNames.indexOf(json["day"]),
     startTime: json["startTime"],
     endTime: json["endTime"],
   );

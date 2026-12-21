@@ -1,28 +1,25 @@
+import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/models/dto_prof.dart';
 
 class ProfessorState {
   final List<DtoProf> professors;
-  final bool isLoading;
-  final bool isSuccess;
+  final enStatus status;
   final String? errorMessage;
 
   const ProfessorState({
     this.professors = const [],
-    this.isLoading = false,
-    this.isSuccess = false,
+    this.status = enStatus.initial,
     this.errorMessage,
   });
 
   ProfessorState copyWith({
     List<DtoProf>? professors,
-    bool? isLoading,
-    bool? isSuccess,
+    enStatus? status,
     String? Function()? errorMessage,
   }) {
     return ProfessorState(
       professors: professors ?? this.professors,
-      isLoading: isLoading ?? this.isLoading,
-      isSuccess: isSuccess ?? this.isSuccess,
+      status: status ?? this.status,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
     );
   }

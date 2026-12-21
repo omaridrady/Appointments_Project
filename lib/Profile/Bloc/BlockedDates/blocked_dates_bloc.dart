@@ -6,16 +6,14 @@ import 'package:appointments_projects_app/models/dto_blocked_date.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class BlockedDatesBloc extends Bloc<BlockedDatesEvent, BlockedDatesState> {
-  BlockedDatesBloc({required String uId})
-      : super(BlockedDatesState(uId: uId)) {
+  BlockedDatesBloc({required String uId}) : super(BlockedDatesState(uId: uId)) {
     on<LoadBlockedDates>((event, emit) async {
       emit(state.copyWith(status: enStatus.loading, errorMessage: () => null));
       try {
         final blockedDates = await ProfileService.getBlockedDates(state.uId);
-        emit(state.copyWith(
-          status: enStatus.success,
-          blockedDates: blockedDates,
-        ));
+        emit(
+          state.copyWith(status: enStatus.success, blockedDates: blockedDates),
+        );
       } catch (e) {
         emit(_failure(e));
       }
@@ -36,10 +34,20 @@ class BlockedDatesBloc extends Bloc<BlockedDatesEvent, BlockedDatesState> {
       }
     });
 
+    on<DeleteBlockedDate>((event, emit) async {
+      emit(state.copyWith(status: enStatus.loading, errorMessage: () => null));
+      try {
+        await ProfileService.deleteBlockedDate(event.id);
+        final list = state.blockedDates.where((b) => b.id != event.id).toList();
+        emit(state.copyWith(status: enStatus.success, blockedDates: list));
+      } catch (e) {
+        emit(_failure(e));
+      }
+    });
   }
 
   BlockedDatesState _failure(Object e) => state.copyWith(
-        status: enStatus.failure,
-        errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
-      );
+    status: enStatus.failure,
+    errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+  );
 }

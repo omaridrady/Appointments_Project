@@ -64,7 +64,6 @@ class _PagesNavigatorState extends State<PagesNavigator> {
     final pages = [
       HomeScreen(
         userType: widget.userType,
-        userId: widget.userId,
         isActive: _selectedIndex == 0,
         onViewAll: () => _pageController.jumpToPage(1),
       ),
@@ -78,16 +77,14 @@ class _PagesNavigatorState extends State<PagesNavigator> {
       body: PageView(
         controller: _pageController,
         children: [
-          ...pages.take(pages.length - 1).map(
-            (page) => Padding(
-              padding: const EdgeInsets.only(
-                top: 10,
-                right: 16,
-                left: 16,
+          ...pages
+              .take(pages.length - 1)
+              .map(
+                (page) => Padding(
+                  padding: const EdgeInsets.only(top: 10, right: 16, left: 16),
+                  child: page,
+                ),
               ),
-              child: page,
-            ),
-          ),
           pages.last,
         ],
         onPageChanged: (index) => setState(() {

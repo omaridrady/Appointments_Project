@@ -5,62 +5,40 @@ import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_
 import 'package:appointments_projects_app/Profile/View/Widgets/add_office_hour_dialog.dart';
 import 'package:appointments_projects_app/Profile/View/Widgets/office_hour_card.dart';
 import 'package:appointments_projects_app/models/dto_office_hour.dart';
-import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class OfficeHoursContainer extends StatelessWidget {
-  final int? slotDuration;
+  const OfficeHoursContainer({super.key});
 
-  final Future<void> Function(DtoOfficeHour)? onEdit;
-  final Future<void> Function(DtoOfficeHour)? onDelete;
-
-  const OfficeHoursContainer({
-    super.key,
-    this.slotDuration,
-    this.onEdit,
-    this.onDelete,
-  });
-
+  // Errors from edit/delete are shown by the OfficeHoursBloc listener in
+  // profile_screen.dart, like the errors from add.
   Future<void> _editOfficeHour(
     BuildContext context,
     DtoOfficeHour officeHour,
   ) async {
-    final edit = onEdit;
-    if (edit == null) return;
+    final bloc = context.read<OfficeHoursBloc>();
     final updated = await showDialog<DtoOfficeHour>(
       context: context,
       builder: (_) => AddOfficeHourDialog(initialOfficeHour: officeHour),
     );
-    if (!context.mounted || updated == null) return;
+    if (updated == null) return;
 
-    try {
-      await edit(updated);
-      if (context.mounted) {
-        AppSnackBar.success(context, "Office hour updated.");
-      }
-    } catch (_) {
-      if (context.mounted) {
-        AppSnackBar.error(context, "Could not update office hour. Try again.");
-      }
-    }
+    bloc.add(EditOfficeHour(officeHour: updated));
   }
 
   Future<void> _deleteOfficeHour(
     BuildContext context,
     DtoOfficeHour officeHour,
   ) async {
-    final delete = onDelete;
-    if (delete == null) return;
+    final bloc = context.read<OfficeHoursBloc>();
     final color = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: color.surfaceContainer,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
           "Delete office hour?",
           style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(
@@ -89,18 +67,9 @@ class OfficeHoursContainer extends StatelessWidget {
         ],
       ),
     );
-    if (!context.mounted || confirmed != true) return;
+    if (confirmed != true) return;
 
-    try {
-      await delete(officeHour);
-      if (context.mounted) {
-        AppSnackBar.success(context, "Office hour deleted.");
-      }
-    } catch (_) {
-      if (context.mounted) {
-        AppSnackBar.error(context, "Could not delete office hour. Try again.");
-      }
-    }
+    bloc.add(DeleteOfficeHour(id: officeHour.id));
   }
 
   @override
@@ -156,11 +125,10 @@ class OfficeHoursContainer extends StatelessWidget {
                       day: officeHour.day,
                       startTime: officeHour.startTime,
                       endTime: officeHour.endTime,
-                      slotDuration: slotDuration,
-                      onEdit: onEdit == null
+                      onEdit: isBusy
                           ? null
                           : () => _editOfficeHour(context, officeHour),
-                      onDelete: onDelete == null
+                      onDelete: isBusy
                           ? null
                           : () => _deleteOfficeHour(context, officeHour),
                     ),

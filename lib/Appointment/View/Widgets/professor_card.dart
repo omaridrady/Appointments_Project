@@ -15,7 +15,6 @@ class ProfessorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final localizations = MaterialLocalizations.of(context);
 
     final initials = professor.name
         .replaceFirst('Dr. ', '')
@@ -24,25 +23,6 @@ class ProfessorCard extends StatelessWidget {
         .take(2)
         .map((name) => name[0].toUpperCase())
         .join();
-
-    final nextSlot = professor.nextFreeSlot?.toLocal();
-
-    final hasAvailableSlot =
-        nextSlot != null && !nextSlot.isBefore(DateTime.now());
-
-    final String availability;
-
-    if (hasAvailableSlot) {
-      final date = localizations.formatMediumDate(nextSlot);
-
-      final time = localizations.formatTimeOfDay(
-        TimeOfDay.fromDateTime(nextSlot),
-      );
-
-      availability = "Next free: $date · $time";
-    } else {
-      availability = "No free slots found";
-    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -84,11 +64,7 @@ class ProfessorCard extends StatelessWidget {
 
                         const SizedBox(height: 4),
 
-                        Text(
-                          "${professor.department} · "
-                          "${professor.officeLocation}",
-                          style: text.bodySmall,
-                        ),
+                        Text(professor.officeLocation, style: text.bodySmall),
 
                         const SizedBox(height: 6),
 
@@ -103,7 +79,10 @@ class ProfessorCard extends StatelessWidget {
                             const SizedBox(width: 5),
 
                             Expanded(
-                              child: Text(availability, style: text.bodySmall),
+                              child: Text(
+                                "${professor.slotDuration} min slots",
+                                style: text.bodySmall,
+                              ),
                             ),
                           ],
                         ),

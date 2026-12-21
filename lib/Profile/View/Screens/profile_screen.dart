@@ -1,5 +1,6 @@
+import 'package:appointments_projects_app/Appointment/Bloc/appointment_bloc.dart';
+import 'package:appointments_projects_app/Appointment/Bloc/appointment_event.dart';
 import 'package:appointments_projects_app/Profile/View/Widgets/student_skills_card.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:appointments_projects_app/Profile/View/Widgets/profile_settings_card.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_bloc.dart';
@@ -14,51 +15,12 @@ import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
-import 'package:appointments_projects_app/models/dto_office_hour.dart';
 
 class ProfileScreen extends StatelessWidget {
-  final List<String>? skills;
-  final Future<void> Function(String)? onSkillAdded;
-  final Future<void> Function(String)? onSkillRemoved;
-  final Future<void> Function()? onLogout;
   final enUserType userType;
-  final String? displayName;
-  final String? department;
-  final String? photoUrl;
-  final ImageProvider<Object>? photoImage;
-  final Future<void> Function(XFile)? onPhotoChanged;
-  final String? bio;
-  final String? officeLocation;
-  final Future<void> Function(String)? onBioChanged;
-  final Future<void> Function(String)? onOfficeLocationChanged;
-  final int? slotDuration;
-  final Future<void> Function(int)? onSlotDurationChanged;
-  final Future<void> Function(DtoOfficeHour)? onOfficeHourEdited;
-  final Future<void> Function(DtoOfficeHour)? onOfficeHourDeleted;
-  final enEducationalLevel? educationLevel;
+  final Future<void> Function()? onLogout;
 
-  const ProfileScreen({
-    super.key,
-    this.skills,
-    this.onSkillAdded,
-    this.onSkillRemoved,
-    this.onLogout,
-    this.userType = enUserType.professor,
-    this.displayName,
-    this.department,
-    this.photoUrl,
-    this.photoImage,
-    this.onPhotoChanged,
-    this.bio,
-    this.officeLocation,
-    this.onBioChanged,
-    this.onOfficeLocationChanged,
-    this.slotDuration,
-    this.onSlotDurationChanged,
-    this.onOfficeHourEdited,
-    this.onOfficeHourDeleted,
-    this.educationLevel,
-  });
+  const ProfileScreen({super.key, required this.userType, this.onLogout});
 
   void _showError(BuildContext context, String? message) {
     if (message != null) AppSnackBar.error(context, message);
@@ -72,36 +34,11 @@ class ProfileScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
         children: [
-          ProfileInfoCard(
-            userType: userType,
-            name: displayName,
-            department: department,
-            photoUrl: photoUrl,
-            photoImage: photoImage,
-            onPhotoChanged: onPhotoChanged,
-            bio: bio,
-            officeLocation: officeLocation,
-            onBioChanged: onBioChanged,
-            onOfficeLocationChanged: onOfficeLocationChanged,
-            educationLevel: educationLevel,
-          ),
-          if (userType == enUserType.student)
-            StudentSkillsCard(
-              skills: skills,
-              onSkillAdded: onSkillAdded,
-              onSkillRemoved: onSkillRemoved,
-            ),
+          ProfileInfoCard(userType: userType),
+          if (userType == enUserType.student) const StudentSkillsCard(),
           if (isProfessor) ...[
-            SlotDurationCard(
-              slotDuration: slotDuration,
-              onChanged: onSlotDurationChanged,
-            ),
-            OfficeHoursContainer(
-              slotDuration: slotDuration,
-              onEdit: onOfficeHourEdited,
-              onDelete: onOfficeHourDeleted,
-            ),
-            // Reads and changes its data through BlockedDatesBloc.
+            const SlotDurationCard(),
+            const OfficeHoursContainer(),
             const BlockedDatesContainer(),
           ],
           ProfileSettingsCard(onLogout: onLogout),
@@ -132,9 +69,17 @@ class ProfileScreen extends StatelessWidget {
                 BlocListener<BlockedDatesBloc, BlockedDatesState>(
                   listenWhen: (prev, current) =>
                       prev.status != current.status &&
-                      current.status == enStatus.failure,
-                  listener: (context, state) =>
-                      _showError(context, state.errorMessage),
+                      (current.status == enStatus.failure ||
+                          current.status == enStatus.success),
+
+                  listener: (context, state) {
+                    if (state.status == enStatus.failure) {
+                      return _showError(context, state.errorMessage);
+                    }
+                    if (state.status == enStatus.success) {
+                      context.read<AppointmentBloc>().add(LoadAppointments());
+                    }
+                  },
                 ),
               ],
               child: content,

@@ -1,14 +1,4 @@
-// To parse this JSON data, do
-//
-//     final dtoStudent = dtoStudentFromJson(jsonString);
-
-import 'dart:convert';
-
 import 'package:appointments_projects_app/models/user_type.dart';
-
-DtoStudent dtoStudentFromJson(String str) => DtoStudent.fromJson(json.decode(str));
-
-String dtoStudentToJson(DtoStudent data) => json.encode(data.toJson());
 
 class DtoStudent {
   String id;
@@ -17,7 +7,7 @@ class DtoStudent {
   final double gpa;
 
   DtoStudent({
-    this.id ="",
+    this.id = "",
     required this.name,
     required this.educationLevel,
     required this.gpa,
@@ -26,7 +16,7 @@ class DtoStudent {
   factory DtoStudent.fromJson(Map<String, dynamic> json) => DtoStudent(
     id: json["id"],
     name: json["name"],
-    educationLevel: enEducationalLevel.values.byName( json["educationLevel"]) ,
+    educationLevel: enEducationalLevel.values.byName(json["educationLevel"]),
     gpa: json["gpa"]?.toDouble(),
   );
 

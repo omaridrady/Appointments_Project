@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:appointments_projects_app/models/dto_appointment_slot.dart';
+import 'package:appointments_projects_app/models/dto_slots.dart';
 
 class AppointmentSlotCard extends StatelessWidget {
-  final DtoAppointmentSlot slot;
+  final DtoSlots slot;
   final bool isSelected;
   final VoidCallback? onTap;
 
@@ -18,7 +18,7 @@ class AppointmentSlotCard extends StatelessWidget {
     final color = Theme.of(context).colorScheme;
     final localizations = MaterialLocalizations.of(context);
 
-    final canSelect = slot.status == SlotStatus.available;
+    final canSelect = slot.status == enSlotStatus.available;
     final selected = isSelected && canSelect;
 
     final background = selected

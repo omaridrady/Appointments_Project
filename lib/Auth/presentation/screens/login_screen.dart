@@ -1,3 +1,5 @@
+import 'package:appointments_projects_app/Appointment/Bloc/appointment_bloc.dart';
+import 'package:appointments_projects_app/Appointment/Bloc/appointment_event.dart';
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_bloc.dart';
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_state.dart';
 import 'package:appointments_projects_app/Auth/presentation/screens/forget_password.dart';
@@ -29,7 +31,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  // Loading state
 
   @override
   void dispose() {
@@ -56,15 +57,18 @@ class _LoginScreenState extends State<LoginScreen> {
               context,
               MaterialPageRoute(
                 builder: (context) {
-                  final pages = PagesNavigator(
-                    userType: state.userType,
-                    userId: state.userId!,
-                  );
-
                   // Only professors have office hours and blocked dates.
-                  if (state.userType == enUserType.professor) {
-                    return MultiBlocProvider(
-                      providers: [
+
+                  return MultiBlocProvider(
+                    providers: [
+                      BlocProvider<AppointmentBloc>(
+                        create: (context) =>
+                            AppointmentBloc(
+                              uid: state.userId!,
+                              userType: state.userType,
+                            )..add(LoadAppointments()),
+                      ),
+                      if (state.userType == enUserType.professor) ...[
                         BlocProvider<OfficeHoursBloc>(
                           create: (context) =>
                               OfficeHoursBloc(uId: state.userId!)
@@ -76,11 +80,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ..add(LoadBlockedDates()),
                         ),
                       ],
-                      child: pages,
-                    );
-                  }
-
-                  return pages;
+                    ],
+                    child: PagesNavigator(
+                      userType: state.userType,
+                      userId: state.userId!,
+                    ),
+                  );
                 },
               ),
               (route) => false,
@@ -96,8 +101,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: Container(
-                    // width: 300,
-                    // height: 380,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
                       color: Theme.of(context).colorScheme.surfaceContainer,

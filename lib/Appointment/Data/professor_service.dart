@@ -1,22 +1,20 @@
-import 'package:appointments_projects_app/Appointment/Data/appointment_slot_service.dart';
-import 'package:appointments_projects_app/Appointment/Data/professor_mock_data.dart';
+import 'dart:convert';
+
+import 'package:appointments_projects_app/Helpers/api_config.dart';
 import 'package:appointments_projects_app/models/dto_prof.dart';
+import 'package:http/http.dart' as http;
 
 class ProfessorService {
-  static Future<List<DtoProf>> getProfessors() async {
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    final professors = ProfessorMockData.getProfessors();
-
-    return Future.wait(
-      professors.map((professor) async {
-        final nextSlot = await AppointmentSlotService.getNextAvailableSlot(
-          professorId: professor.id,
-          slotDuration: professor.slotDuration,
-        );
-
-        return professor.withNextFreeSlot(nextSlot);
-      }),
+  static Future<List<DtoProf>> getProfessorByName(String name) async {
+    final response = await http.get(
+      Uri.parse(
+        "${ApiConfig.baseUrl}/User/prof/search",
+      ).replace(queryParameters: {"name": name}),
     );
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+      return data.map((json) => DtoProf.fromJson(json)).toList();
+    }
+    throw Exception(response.body);
   }
 }

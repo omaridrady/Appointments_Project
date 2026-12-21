@@ -4,7 +4,6 @@ class OfficeHourCard extends StatelessWidget {
   final int day;
   final String startTime;
   final String endTime;
-  final int? slotDuration;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   const OfficeHourCard({
@@ -12,7 +11,6 @@ class OfficeHourCard extends StatelessWidget {
     required this.day,
     required this.startTime,
     required this.endTime,
-    required this.slotDuration,
     this.onEdit,
     this.onDelete,
   });
@@ -84,10 +82,6 @@ class OfficeHourCard extends StatelessWidget {
                       "${_formatTime(context, startTime)} – ${_formatTime(context, endTime)}",
                       style: text.bodyMedium?.copyWith(fontSize: 14),
                     ),
-                    if (slotDuration != null) ...[
-                      const SizedBox(height: 3),
-                      Text("$slotDuration min slots", style: text.bodySmall),
-                    ],
                   ],
                 ),
               ),

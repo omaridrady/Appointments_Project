@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:appointments_projects_app/models/dto_prof.dart';
-import 'package:appointments_projects_app/models/dto_appointment_slot.dart';
-import 'package:appointments_projects_app/models/dto_appointment.dart';
-import 'package:appointments_projects_app/models/user_type.dart';
-import 'package:appointments_projects_app/Appointment/Data/project_team_mock_data.dart';
+import 'package:appointments_projects_app/models/dto_slots.dart';
 
 enum BookingPurpose {
   course('Course inquiry'),
@@ -18,52 +15,31 @@ enum BookingPurpose {
   final String label;
 }
 
-typedef BookingDetails = ({
-  MeetingType meetingType,
-  String? teamId,
-  BookingPurpose purpose,
-  String? note,
-});
+typedef BookingDetails = ({BookingPurpose purpose, String? note});
 
 Future<BookingDetails?> showBookingPurposeDialog(
   BuildContext context, {
   required DtoProf professor,
-  required DtoAppointmentSlot slot,
-  required enUserType userType,
-  required String userId,
+  required DtoSlots slot,
 }) {
   return showDialog<BookingDetails>(
     context: context,
-    builder: (_) => _BookingForm(
-      professor: professor,
-      slot: slot,
-      userType: userType,
-      userId: userId,
-    ),
+    builder: (_) => _BookingForm(professor: professor, slot: slot),
   );
 }
 
 class _BookingForm extends StatefulWidget {
   final DtoProf professor;
-  final DtoAppointmentSlot slot;
-  final enUserType userType;
-  final String userId;
+  final DtoSlots slot;
 
-  const _BookingForm({
-    required this.professor,
-    required this.slot,
-    required this.userType,
-    required this.userId,
-  });
+  const _BookingForm({required this.professor, required this.slot});
 
   @override
   State<_BookingForm> createState() => _BookingFormState();
 }
 
 class _BookingFormState extends State<_BookingForm> {
-  MeetingType? meetingType;
   BookingPurpose? purpose;
-  String? teamId;
   String note = "";
 
   @override
@@ -74,19 +50,6 @@ class _BookingFormState extends State<_BookingForm> {
 
     final professor = widget.professor;
     final slot = widget.slot;
-
-    final isStudent = widget.userType == enUserType.student;
-
-    final selectedType = isStudent ? meetingType : MeetingType.general;
-
-    final isProject = selectedType == MeetingType.project;
-
-    final selectedPurpose = isProject ? BookingPurpose.project : purpose;
-
-    final teams = ProjectTeamMockData.getTeamsForStudent(
-      userId: widget.userId,
-      professorId: professor.id,
-    );
 
     final minutes = slot.endTime.difference(slot.startTime).inMinutes;
 
@@ -171,93 +134,24 @@ class _BookingFormState extends State<_BookingForm> {
 
             const SizedBox(height: 16),
 
-            Text("Meeting type", style: theme.textTheme.titleSmall),
+            Text("Meeting purpose *", style: theme.textTheme.titleSmall),
 
             const SizedBox(height: 6),
 
-            if (isStudent)
-              DropdownButtonFormField<MeetingType>(
-                isExpanded: true,
-                initialValue: meetingType,
-                hint: const Text("Select meeting type"),
-                items: const [
-                  DropdownMenuItem(
-                    value: MeetingType.general,
-                    child: Text("General meeting"),
-                  ),
-                  DropdownMenuItem(
-                    value: MeetingType.project,
-                    child: Text("Project meeting"),
-                  ),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    meetingType = value;
-                    teamId = null;
-                    purpose = null;
-                  });
-                },
-              )
-            else
-              const Text("General meeting"),
-
-            if (isProject) ...[
-              const SizedBox(height: 16),
-
-              Text("Project team *", style: theme.textTheme.titleSmall),
-
-              const SizedBox(height: 6),
-
-              if (teams.isEmpty)
-                Text(
-                  "You do not have a project team with this professor.",
-                  style: TextStyle(color: colors.error),
-                )
-              else
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: teamId,
-                  hint: const Text("Select project team"),
-                  items: teams.map((team) {
-                    return DropdownMenuItem(
-                      value: team.id,
-                      child: Text(
-                        "${team.courseName} · ${team.name}",
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() => teamId = value);
-                  },
-                ),
-            ],
-
-            if (selectedType == MeetingType.general) ...[
-              const SizedBox(height: 16),
-
-              Text("Meeting purpose *", style: theme.textTheme.titleSmall),
-
-              const SizedBox(height: 6),
-
-              DropdownButtonFormField<BookingPurpose>(
-                isExpanded: true,
-                initialValue: purpose,
-                hint: const Text("Select meeting purpose"),
-                items: BookingPurpose.values
-                    .where((item) => item != BookingPurpose.project)
-                    .map(
-                      (item) => DropdownMenuItem(
-                        value: item,
-                        child: Text(item.label),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  setState(() => purpose = value);
-                },
-              ),
-            ],
+            DropdownButtonFormField<BookingPurpose>(
+              isExpanded: true,
+              initialValue: purpose,
+              hint: const Text("Select meeting purpose"),
+              items: BookingPurpose.values
+                  .map(
+                    (item) =>
+                        DropdownMenuItem(value: item, child: Text(item.label)),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                setState(() => purpose = value);
+              },
+            ),
 
             const SizedBox(height: 14),
 
@@ -286,18 +180,13 @@ class _BookingFormState extends State<_BookingForm> {
         ),
 
         FilledButton(
-          onPressed:
-              selectedType == null ||
-                  selectedPurpose == null ||
-                  (isProject && teamId == null)
+          onPressed: purpose == null
               ? null
               : () {
                   final trimmed = note.trim();
 
                   Navigator.of(context).pop<BookingDetails>((
-                    meetingType: selectedType,
-                    teamId: isProject ? teamId : null,
-                    purpose: selectedPurpose,
+                    purpose: purpose!,
                     note: trimmed.isEmpty ? null : trimmed,
                   ));
                 },
