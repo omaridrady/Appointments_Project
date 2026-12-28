@@ -18,6 +18,7 @@ class TeamState {
   final String? errorMessage;
   final String? requestErrorMessage;
   final String? teamErrorMessage;
+  final String? teamActionMessage;
 
   const TeamState({
     this.projects = const [],
@@ -32,6 +33,7 @@ class TeamState {
     this.errorMessage,
     this.requestErrorMessage,
     this.teamErrorMessage,
+    this.teamActionMessage,
   });
 
   bool get isBusy =>
@@ -53,6 +55,7 @@ class TeamState {
     String? Function()? errorMessage,
     String? Function()? requestErrorMessage,
     String? Function()? teamErrorMessage,
+    String? Function()? teamActionMessage,
   }) {
     return TeamState(
       projects: projects ?? this.projects,
@@ -73,6 +76,9 @@ class TeamState {
       teamErrorMessage: teamErrorMessage != null
           ? teamErrorMessage()
           : this.teamErrorMessage,
+      teamActionMessage: teamActionMessage != null
+          ? teamActionMessage()
+          : this.teamActionMessage,
     );
   }
 }

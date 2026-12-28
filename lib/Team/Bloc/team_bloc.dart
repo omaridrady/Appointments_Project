@@ -280,5 +280,124 @@ class TeamBloc extends Bloc<TeamEvent, TeamState> {
         );
       }
     });
+
+    on<LeaveTeam>((event, emit) async {
+      final team = state.team;
+      final project = state.selectedProject;
+
+      if (state.status != enStatus.success ||
+          state.isBusy ||
+          team == null ||
+          project == null ||
+          team.id != event.teamId ||
+          !team.members.any((member) => member.studentId == uid)) {
+        return;
+      }
+
+      if (team.leaderId == uid && team.members.length > 1) {
+        emit(
+          state.copyWith(
+            teamActionStatus: enStatus.failure,
+            teamErrorMessage: () =>
+                "Transfer leadership before leaving the team",
+          ),
+        );
+        return;
+      }
+
+      await _runTeamAction(
+        emit,
+        projectId: project.projectId,
+        action: () => TeamService.leaveTeam(team.id, uid),
+        successMessage: "You left the team",
+      );
+    });
+
+    on<RemoveTeamMember>((event, emit) async {
+      final team = state.team;
+      final project = state.selectedProject;
+
+      if (state.status != enStatus.success ||
+          state.isBusy ||
+          team == null ||
+          project == null ||
+          team.id != event.teamId ||
+          team.leaderId != uid ||
+          event.studentId == uid ||
+          !team.members.any((member) => member.studentId == event.studentId)) {
+        return;
+      }
+
+      await _runTeamAction(
+        emit,
+        projectId: project.projectId,
+        action: () => TeamService.removeMember(team.id, uid, event.studentId),
+        successMessage: "Member removed",
+      );
+    });
+
+    on<ChangeTeamLeader>((event, emit) async {
+      final team = state.team;
+      final project = state.selectedProject;
+
+      if (state.status != enStatus.success ||
+          state.isBusy ||
+          team == null ||
+          project == null ||
+          team.id != event.teamId ||
+          team.leaderId != uid ||
+          event.newLeaderId == uid ||
+          !team.members.any(
+            (member) => member.studentId == event.newLeaderId,
+          )) {
+        return;
+      }
+
+      await _runTeamAction(
+        emit,
+        projectId: project.projectId,
+        action: () => TeamService.changeLeader(team.id, uid, event.newLeaderId),
+        successMessage: "Team leader changed",
+      );
+    });
+  }
+
+  Future<void> _runTeamAction(
+    Emitter<TeamState> emit, {
+    required int projectId,
+    required Future<void> Function() action,
+    required String successMessage,
+  }) async {
+    emit(
+      state.copyWith(
+        teamActionStatus: enStatus.loading,
+        teamErrorMessage: () => null,
+        teamActionMessage: () => null,
+      ),
+    );
+
+    try {
+      await action();
+
+      if (emit.isDone) return;
+
+      emit(
+        state.copyWith(
+          teamActionStatus: enStatus.success,
+          teamActionMessage: () => successMessage,
+        ),
+      );
+
+      add(LoadProjects(selectProjectId: projectId));
+    } catch (e) {
+      if (emit.isDone) return;
+
+      emit(
+        state.copyWith(
+          teamActionStatus: enStatus.failure,
+          teamErrorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+        ),
+      );
+    }
   }
 }

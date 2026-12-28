@@ -84,12 +84,15 @@ class TeamScreen extends StatelessWidget {
               if (state.teamActionStatus == enStatus.failure) {
                 AppSnackBar.error(
                   context,
-                  state.teamErrorMessage ?? "Failed to create team",
+                  state.teamErrorMessage ?? "Team operation failed",
                 );
               }
 
               if (state.teamActionStatus == enStatus.success) {
-                AppSnackBar.success(context, "Team created successfully");
+                AppSnackBar.success(
+                  context,
+                  state.teamActionMessage ?? "Team created successfully",
+                );
               }
             },
           ),
@@ -262,6 +265,31 @@ class TeamScreen extends StatelessWidget {
                         MyTeamCard(
                           team: team,
                           userId: userId,
+                          isBusy: state.isBusy,
+
+                          onLeaveTeam: () {
+                            context.read<TeamBloc>().add(
+                              LeaveTeam(teamId: team.id),
+                            );
+                          },
+
+                          onRemoveMember: (member) {
+                            context.read<TeamBloc>().add(
+                              RemoveTeamMember(
+                                teamId: team.id,
+                                studentId: member.studentId,
+                              ),
+                            );
+                          },
+
+                          onChangeLeader: (member) {
+                            context.read<TeamBloc>().add(
+                              ChangeTeamLeader(
+                                teamId: team.id,
+                                newLeaderId: member.studentId,
+                              ),
+                            );
+                          },
 
                           onFindMember:
                               profId != null &&

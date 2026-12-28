@@ -33,3 +33,23 @@ class AddTeam extends TeamEvent {
 
   AddTeam({required this.projectId, required this.name});
 }
+
+class LeaveTeam extends TeamEvent {
+  final int teamId;
+
+  LeaveTeam({required this.teamId});
+}
+
+class RemoveTeamMember extends TeamEvent {
+  final int teamId;
+  final String studentId;
+
+  RemoveTeamMember({required this.teamId, required this.studentId});
+}
+
+class ChangeTeamLeader extends TeamEvent {
+  final int teamId;
+  final String newLeaderId;
+
+  ChangeTeamLeader({required this.teamId, required this.newLeaderId});
+}

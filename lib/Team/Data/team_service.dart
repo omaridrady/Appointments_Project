@@ -33,4 +33,52 @@ class TeamService {
 
     throw Exception(response.body);
   }
+
+  static Future<void> leaveTeam(int teamId, String uid) async {
+    final response = await http.delete(
+      Uri.parse("${ApiConfig.baseUrl}/Team/$teamId/student/$uid"),
+    );
+
+    if (response.statusCode == 204) {
+      return;
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<void> removeMember(
+    int teamId,
+    String leaderId,
+    String studentId,
+  ) async {
+    final response = await http.delete(
+      Uri.parse(
+        "${ApiConfig.baseUrl}/Team/$teamId/leader/$leaderId/member/$studentId",
+      ),
+    );
+
+    if (response.statusCode == 204) {
+      return;
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<void> changeLeader(
+    int teamId,
+    String leaderId,
+    String newLeaderId,
+  ) async {
+    final response = await http.patch(
+      Uri.parse(
+        "${ApiConfig.baseUrl}/Team/$teamId/leader/$leaderId/newLeader/$newLeaderId",
+      ),
+    );
+
+    if (response.statusCode == 204) {
+      return;
+    }
+
+    throw Exception(response.body);
+  }
 }
