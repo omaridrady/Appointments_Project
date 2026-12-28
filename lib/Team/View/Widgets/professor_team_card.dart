@@ -43,7 +43,7 @@ class ProfessorTeamCard extends StatelessWidget {
                       ),
                       backgroundColor: color.errorContainer,
                       labelStyle: TextStyle(color: color.onErrorContainer),
-                      label: const Text("Late milestone"),
+                      label: const Text("Late phase"),
                     ),
                   if (team.hasSizeProblem)
                     Chip(

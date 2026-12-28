@@ -69,7 +69,7 @@ class _PagesNavigatorState extends State<PagesNavigator> {
       ),
       AppointmentScreen(userType: widget.userType, userId: widget.userId),
       TeamScreen(userId: widget.userId, userType: widget.userType),
-      ProjectScreen(),
+      ProjectScreen(userId: widget.userId, userType: widget.userType),
       ProfileScreen(userType: widget.userType, onLogout: _logout),
     ];
 

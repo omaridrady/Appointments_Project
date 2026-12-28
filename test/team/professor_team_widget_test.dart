@@ -179,7 +179,7 @@ void main() {
       ),
     );
 
-    expect(find.text("Late milestone"), findsOneWidget);
+    expect(find.text("Late phase"), findsOneWidget);
     expect(find.text("Size problem"), findsOneWidget);
     expect(find.text("Lina Haddad"), findsOneWidget);
     expect(find.text("No submissions yet"), findsOneWidget);
