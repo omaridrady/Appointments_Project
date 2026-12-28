@@ -68,7 +68,7 @@ class _PagesNavigatorState extends State<PagesNavigator> {
         onViewAll: () => _pageController.jumpToPage(1),
       ),
       AppointmentScreen(userType: widget.userType, userId: widget.userId),
-      TeamScreen(),
+      TeamScreen(userId: widget.userId, userType: widget.userType),
       ProjectScreen(),
       ProfileScreen(userType: widget.userType, onLogout: _logout),
     ];
