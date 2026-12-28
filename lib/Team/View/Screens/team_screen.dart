@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Team/View/Screens/professor_team_screen.dart';
 import 'package:appointments_projects_app/Team/Bloc/received_invitations_state.dart';
 import 'package:appointments_projects_app/Team/Bloc/received_invitations_event.dart';
 import 'package:appointments_projects_app/Team/Bloc/received_invitations_bloc.dart';
@@ -26,6 +27,10 @@ class TeamScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+
+    if (userType == enUserType.professor) {
+      return ProfessorTeamScreen(userId: userId);
+    }
 
     if (userType != enUserType.student) {
       return Scaffold(
