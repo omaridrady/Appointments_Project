@@ -6,7 +6,7 @@ class CourseTile extends StatelessWidget {
   final int minTeamSize;
   final int maxTeamSize;
   final bool isSelected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   const CourseTile({
     super.key,
     required this.profName,

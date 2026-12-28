@@ -1,3 +1,24 @@
+import 'package:appointments_projects_app/models/dto_student_project.dart';
+
 abstract class TeamEvent {}
 
 class LoadProjects extends TeamEvent {}
+
+class SelectProject extends TeamEvent {
+  final DtoStudentProject project;
+
+  SelectProject({required this.project});
+}
+
+class AddTeamRequest extends TeamEvent {
+  final int courseId;
+  final String message;
+
+  AddTeamRequest({required this.courseId, required this.message});
+}
+
+class DeleteTeamRequest extends TeamEvent {
+  final int id;
+
+  DeleteTeamRequest({required this.id});
+}
