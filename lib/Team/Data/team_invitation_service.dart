@@ -3,6 +3,7 @@ import 'package:appointments_projects_app/models/dto_student_search.dart';
 import 'package:appointments_projects_app/Helpers/api_config.dart';
 import 'package:appointments_projects_app/models/dto_create_team_request.dart';
 import 'package:appointments_projects_app/models/dto_team_request.dart';
+import 'package:appointments_projects_app/models/dto_team_invitation.dart';
 import 'package:http/http.dart' as http;
 
 class TeamInvitationService {
@@ -93,6 +94,24 @@ class TeamInvitationService {
       final List<dynamic> data = jsonDecode(response.body);
 
       return data.map((json) => DtoStudentSearch.fromJson(json)).toList();
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<DtoTeamInvitation> sendInvitation(
+    int teamId,
+    String leaderId,
+    String studentId,
+  ) async {
+    final response = await http.post(
+      Uri.parse(
+        "${ApiConfig.baseUrl}/TeamInvitation/team/$teamId/leader/$leaderId/student/$studentId",
+      ),
+    );
+
+    if (response.statusCode == 200) {
+      return DtoTeamInvitation.fromJson(jsonDecode(response.body));
     }
 
     throw Exception(response.body);

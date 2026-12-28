@@ -11,6 +11,8 @@ class MemberSearchBloc extends Bloc<MemberSearchEvent, MemberSearchState> {
   MemberSearchBloc({
     required int courseId,
     required String profId,
+    required int teamId,
+    required String leaderId,
     required Set<String> existingMemberIds,
   }) : super(const MemberSearchState()) {
     on<LoadMemberRequests>((event, emit) async {
@@ -85,6 +87,59 @@ class MemberSearchBloc extends Bloc<MemberSearchEvent, MemberSearchState> {
           state.copyWith(
             searchStatus: enStatus.failure,
             searchErrorMessage: () =>
+                e.toString().replaceFirst("Exception: ", ""),
+          ),
+        );
+      }
+    });
+    on<SendInvitationToStudent>((event, emit) async {
+      if (event.studentId.trim().isEmpty ||
+          existingMemberIds.contains(event.studentId) ||
+          state.sentStudentIds.contains(event.studentId) ||
+          state.invitationStatus == enStatus.loading) {
+        return;
+      }
+
+      final isCandidate =
+          state.students.any((student) => student.id == event.studentId) ||
+          state.requests.any(
+            (request) => request.student.id == event.studentId,
+          );
+
+      if (!isCandidate) return;
+
+      emit(
+        state.copyWith(
+          invitationStatus: enStatus.loading,
+          invitingStudentId: () => event.studentId,
+          invitationErrorMessage: () => null,
+        ),
+      );
+
+      try {
+        await TeamInvitationService.sendInvitation(
+          teamId,
+          leaderId,
+          event.studentId,
+        );
+
+        if (emit.isDone) return;
+
+        emit(
+          state.copyWith(
+            invitationStatus: enStatus.success,
+            invitingStudentId: () => null,
+            sentStudentIds: {...state.sentStudentIds, event.studentId},
+          ),
+        );
+      } catch (e) {
+        if (emit.isDone) return;
+
+        emit(
+          state.copyWith(
+            invitationStatus: enStatus.failure,
+            invitingStudentId: () => null,
+            invitationErrorMessage: () =>
                 e.toString().replaceFirst("Exception: ", ""),
           ),
         );

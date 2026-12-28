@@ -7,3 +7,9 @@ class SearchMembers extends MemberSearchEvent {
 
   SearchMembers({required this.name});
 }
+
+class SendInvitationToStudent extends MemberSearchEvent {
+  final String studentId;
+
+  SendInvitationToStudent({required this.studentId});
+}

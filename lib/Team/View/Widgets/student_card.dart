@@ -5,7 +5,20 @@ class StudentCard extends StatelessWidget {
   final DtoStudentSearch student;
   final String? message;
 
-  const StudentCard({super.key, required this.student, this.message});
+  final VoidCallback? onInvite;
+  final bool invitationSent;
+  final bool isInviting;
+  final bool invitationBusy;
+
+  const StudentCard({
+    super.key,
+    required this.student,
+    this.message,
+    this.onInvite,
+    this.invitationSent = false,
+    this.isInviting = false,
+    this.invitationBusy = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +61,39 @@ class StudentCard extends StatelessWidget {
                     .map((skill) => Chip(label: Text(skill.name)))
                     .toList(),
               ),
+
+            if (onInvite != null) ...[
+              const SizedBox(height: 12),
+
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: invitationSent || invitationBusy || isInviting
+                      ? null
+                      : onInvite,
+
+                  icon: isInviting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          invitationSent
+                              ? Icons.check_circle_outline
+                              : Icons.person_add_outlined,
+                        ),
+
+                  label: Text(
+                    invitationSent
+                        ? "Invitation sent"
+                        : isInviting
+                        ? "Sending..."
+                        : "Invite",
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

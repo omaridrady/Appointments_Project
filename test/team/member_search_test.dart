@@ -50,6 +50,8 @@ MemberSearchBloc createBloc() {
     courseId: 1,
     profId: "prof-1",
     existingMemberIds: {"student-1"},
+    teamId: 1,
+    leaderId: "student-1",
   );
 }
 

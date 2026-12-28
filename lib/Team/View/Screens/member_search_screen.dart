@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/Team/Bloc/member_search_bloc.dart';
 import 'package:appointments_projects_app/Team/Bloc/member_search_event.dart';
@@ -40,6 +41,8 @@ class MemberSearchScreen extends StatelessWidget {
           MemberSearchBloc(
               courseId: courseId,
               profId: profId,
+              teamId: team.id,
+              leaderId: userId,
               existingMemberIds: team.members
                   .map((member) => member.studentId)
                   .toSet(),
@@ -47,38 +50,56 @@ class MemberSearchScreen extends StatelessWidget {
             ..add(LoadMemberRequests())
             ..add(SearchMembers(name: "")),
 
-      child: DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text("Find a new member"),
-            bottom: const TabBar(
-              tabs: [
-                Tab(text: "Team requests"),
-                Tab(text: "Search students"),
-              ],
+      child: BlocListener<MemberSearchBloc, MemberSearchState>(
+        listenWhen: (previous, current) =>
+            previous.invitationStatus != current.invitationStatus,
+
+        listener: (context, state) {
+          if (state.invitationStatus == enStatus.success) {
+            AppSnackBar.success(context, "Invitation sent");
+          }
+
+          if (state.invitationStatus == enStatus.failure) {
+            AppSnackBar.error(
+              context,
+              state.invitationErrorMessage ?? "Failed to send invitation",
+            );
+          }
+        },
+
+        child: DefaultTabController(
+          length: 2,
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text("Find a new member"),
+              bottom: const TabBar(
+                tabs: [
+                  Tab(text: "Team requests"),
+                  Tab(text: "Search students"),
+                ],
+              ),
             ),
-          ),
 
-          body: SafeArea(
-            top: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(
-                    team.courseName,
-                    style: Theme.of(context).textTheme.titleMedium,
+            body: SafeArea(
+              top: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      team.courseName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
-                ),
 
-                const Expanded(
-                  child: TabBarView(
-                    children: [_MemberRequestsList(), _StudentSearchList()],
+                  const Expanded(
+                    child: TabBarView(
+                      children: [_MemberRequestsList(), _StudentSearchList()],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -122,6 +143,18 @@ class _MemberRequestsList extends StatelessWidget {
             return StudentCard(
               student: request.student,
               message: request.message,
+
+              invitationSent: state.sentStudentIds.contains(request.student.id),
+
+              isInviting: state.invitingStudentId == request.student.id,
+
+              invitationBusy: state.invitationStatus == enStatus.loading,
+
+              onInvite: () {
+                context.read<MemberSearchBloc>().add(
+                  SendInvitationToStudent(studentId: request.student.id),
+                );
+              },
             );
           },
         );
@@ -140,6 +173,7 @@ class _StudentSearchList extends StatefulWidget {
 class _StudentSearchListState extends State<_StudentSearchList>
     with AutomaticKeepAliveClientMixin {
   Timer? _debounce;
+
   String _query = "";
   bool _waitingForSearch = false;
 
@@ -224,7 +258,24 @@ class _StudentSearchListState extends State<_StudentSearchList>
                   padding: const EdgeInsets.only(bottom: 16),
                   itemCount: state.students.length,
                   itemBuilder: (context, index) {
-                    return StudentCard(student: state.students[index]);
+                    final student = state.students[index];
+
+                    return StudentCard(
+                      student: student,
+
+                      invitationSent: state.sentStudentIds.contains(student.id),
+
+                      isInviting: state.invitingStudentId == student.id,
+
+                      invitationBusy:
+                          state.invitationStatus == enStatus.loading,
+
+                      onInvite: () {
+                        context.read<MemberSearchBloc>().add(
+                          SendInvitationToStudent(studentId: student.id),
+                        );
+                      },
+                    );
                   },
                 );
               },
