@@ -22,3 +22,10 @@ class DeleteTeamRequest extends TeamEvent {
 
   DeleteTeamRequest({required this.id});
 }
+
+class AddTeam extends TeamEvent {
+  final int projectId;
+  final String name;
+
+  AddTeam({required this.projectId, required this.name});
+}

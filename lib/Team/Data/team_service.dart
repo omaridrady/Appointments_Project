@@ -1,0 +1,36 @@
+import 'dart:convert';
+
+import 'package:appointments_projects_app/Helpers/api_config.dart';
+import 'package:appointments_projects_app/models/dto_create_team.dart';
+import 'package:appointments_projects_app/models/dto_team.dart';
+import 'package:http/http.dart' as http;
+
+class TeamService {
+  static Future<DtoTeam> addTeam(
+    DtoCreateTeam team,
+    int projectId,
+    String uid,
+  ) async {
+    final response = await http.post(
+      Uri.parse("${ApiConfig.baseUrl}/Team/project/$projectId/student/$uid"),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode(team.toJson()),
+    );
+
+    if (response.statusCode == 201) {
+      return DtoTeam.fromJson(jsonDecode(response.body));
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<DtoTeam> getTeam(int id) async {
+    final response = await http.get(Uri.parse("${ApiConfig.baseUrl}/Team/$id"));
+
+    if (response.statusCode == 200) {
+      return DtoTeam.fromJson(jsonDecode(response.body));
+    }
+
+    throw Exception(response.body);
+  }
+}

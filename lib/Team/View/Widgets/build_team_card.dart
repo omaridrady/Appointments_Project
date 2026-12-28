@@ -3,6 +3,7 @@ import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/Team/View/Widgets/post_skills_dialog.dart';
 import 'package:appointments_projects_app/models/dto_student_project.dart';
 import 'package:appointments_projects_app/models/dto_team_request.dart';
+import 'package:appointments_projects_app/Team/View/Widgets/create_team_dialog.dart';
 
 class BuildTeamCard extends StatelessWidget {
   final DtoStudentProject? selectedProject;
@@ -10,7 +11,8 @@ class BuildTeamCard extends StatelessWidget {
   final enStatus requestStatus;
   final enStatus requestActionStatus;
   final String? errorMessage;
-
+  final enStatus teamActionStatus;
+  final ValueChanged<String>? onCreateTeam;
   final ValueChanged<String>? onPostSkills;
   final VoidCallback? onDeleteRequest;
   final VoidCallback? onRetry;
@@ -25,6 +27,8 @@ class BuildTeamCard extends StatelessWidget {
     this.onPostSkills,
     this.onDeleteRequest,
     this.onRetry,
+    this.teamActionStatus = enStatus.initial,
+    this.onCreateTeam,
   });
 
   Widget _actionTile(
@@ -64,7 +68,14 @@ class BuildTeamCard extends StatelessWidget {
 
     final busy =
         requestStatus == enStatus.loading ||
-        requestActionStatus == enStatus.loading;
+        requestActionStatus == enStatus.loading ||
+        teamActionStatus == enStatus.loading;
+
+    final canCreate =
+        project != null &&
+        project.teamId == null &&
+        !busy &&
+        onCreateTeam != null;
 
     final canPost =
         project != null &&
@@ -119,6 +130,19 @@ class BuildTeamCard extends StatelessWidget {
               icon: Icons.group_add_outlined,
               title: "Create a team",
               subtitle: "Name your team and become its leader.",
+              onTap: canCreate
+                  ? () async {
+                      final name = await showCreateTeamDialog(
+                        context,
+                        courseName: project.courseName,
+                        hasPostedRequest: teamRequest != null,
+                      );
+
+                      if (name != null && context.mounted) {
+                        onCreateTeam?.call(name);
+                      }
+                    }
+                  : null,
             ),
 
             const Divider(),

@@ -5,6 +5,7 @@ import 'package:appointments_projects_app/Team/Bloc/team_event.dart';
 import 'package:appointments_projects_app/Team/Bloc/team_state.dart';
 import 'package:appointments_projects_app/Team/View/Widgets/build_team_card.dart';
 import 'package:appointments_projects_app/Team/View/Widgets/course_card.dart';
+import 'package:appointments_projects_app/Team/View/Widgets/my_team_card.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,11 +35,9 @@ class TeamScreen extends StatelessWidget {
 
     return BlocProvider(
       create: (context) => TeamBloc(uid: userId)..add(LoadProjects()),
-      child: Scaffold(
-        appBar: AppBar(title: const Text("Teams")),
-        body: SafeArea(
-          top: false,
-          child: BlocConsumer<TeamBloc, TeamState>(
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<TeamBloc, TeamState>(
             listenWhen: (previous, current) =>
                 previous.requestActionStatus != current.requestActionStatus,
             listener: (context, state) {
@@ -58,101 +57,172 @@ class TeamScreen extends StatelessWidget {
                 );
               }
             },
-            builder: (context, state) {
-              if (state.status == enStatus.initial ||
-                  state.status == enStatus.loading) {
-                return const Center(child: CircularProgressIndicator());
-              }
+          ),
 
-              if (state.status == enStatus.failure) {
-                return Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(state.errorMessage ?? "Failed to load courses"),
-                      const SizedBox(height: 12),
-                      TextButton(
-                        onPressed: () {
-                          context.read<TeamBloc>().add(LoadProjects());
-                        },
-                        child: const Text("Retry"),
-                      ),
-                    ],
-                  ),
+          BlocListener<TeamBloc, TeamState>(
+            listenWhen: (previous, current) =>
+                previous.teamActionStatus != current.teamActionStatus,
+            listener: (context, state) {
+              if (state.teamActionStatus == enStatus.failure) {
+                AppSnackBar.error(
+                  context,
+                  state.teamErrorMessage ?? "Failed to create team",
                 );
               }
 
-              if (state.projects.isEmpty) {
-                return const Center(child: Text("No courses found"));
+              if (state.teamActionStatus == enStatus.success) {
+                AppSnackBar.success(context, "Team created successfully");
               }
-
-              final project = state.selectedProject;
-              final request = state.teamRequest;
-
-              final busy =
-                  state.requestStatus == enStatus.loading ||
-                  state.requestActionStatus == enStatus.loading;
-
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 16),
-                children: [
-                  Text(
-                    state.projects.every((p) => p.teamId == null)
-                        ? "You don't have a team yet. Choose the course first, then build your team for it."
-                        : "Choose your course to view or manage your team.",
-                    style: text.bodySmall,
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  CourseCard(
-                    courses: state.projects,
-                    selectedProjectId: project?.projectId,
-                    onCourseSelected: busy
-                        ? null
-                        : (project) {
-                            context.read<TeamBloc>().add(
-                              SelectProject(project: project),
-                            );
-                          },
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  BuildTeamCard(
-                    selectedProject: project,
-                    teamRequest: request,
-                    requestStatus: state.requestStatus,
-                    requestActionStatus: state.requestActionStatus,
-                    errorMessage: state.requestErrorMessage,
-                    onPostSkills: project == null
-                        ? null
-                        : (message) {
-                            context.read<TeamBloc>().add(
-                              AddTeamRequest(
-                                courseId: project.courseId,
-                                message: message,
-                              ),
-                            );
-                          },
-                    onDeleteRequest: request == null
-                        ? null
-                        : () {
-                            context.read<TeamBloc>().add(
-                              DeleteTeamRequest(id: request.id),
-                            );
-                          },
-                    onRetry: project == null
-                        ? null
-                        : () {
-                            context.read<TeamBloc>().add(
-                              SelectProject(project: project),
-                            );
-                          },
-                  ),
-                ],
-              );
             },
+          ),
+        ],
+
+        child: Scaffold(
+          appBar: AppBar(title: const Text("Teams")),
+
+          body: SafeArea(
+            top: false,
+            child: BlocBuilder<TeamBloc, TeamState>(
+              builder: (context, state) {
+                if (state.status == enStatus.initial ||
+                    state.status == enStatus.loading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (state.status == enStatus.failure) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(state.errorMessage ?? "Failed to load courses"),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () {
+                            context.read<TeamBloc>().add(LoadProjects());
+                          },
+                          child: const Text("Retry"),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                if (state.projects.isEmpty) {
+                  return const Center(child: Text("No courses found"));
+                }
+
+                final project = state.selectedProject;
+                final request = state.teamRequest;
+                final team = state.team;
+
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  children: [
+                    Text(
+                      state.projects.every((p) => p.teamId == null)
+                          ? "You don't have a team yet. Choose the course first, then build your team for it."
+                          : "Choose your course to view or manage your team.",
+                      style: text.bodySmall,
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    CourseCard(
+                      courses: state.projects,
+                      selectedProjectId: project?.projectId,
+                      onCourseSelected: state.isBusy
+                          ? null
+                          : (project) {
+                              context.read<TeamBloc>().add(
+                                SelectProject(project: project),
+                              );
+                            },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    if (project != null && project.teamId != null) ...[
+                      if (state.teamStatus == enStatus.loading)
+                        const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (state.teamStatus == enStatus.failure)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              children: [
+                                Text(
+                                  state.teamErrorMessage ??
+                                      "Failed to load team",
+                                ),
+                                const SizedBox(height: 8),
+                                TextButton(
+                                  onPressed: () {
+                                    context.read<TeamBloc>().add(
+                                      SelectProject(project: project),
+                                    );
+                                  },
+                                  child: const Text("Retry"),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else if (team != null)
+                        MyTeamCard(team: team, userId: userId),
+                    ] else
+                      BuildTeamCard(
+                        selectedProject: project,
+                        teamRequest: request,
+                        requestStatus: state.requestStatus,
+                        requestActionStatus: state.requestActionStatus,
+                        teamActionStatus: state.teamActionStatus,
+                        errorMessage: state.requestErrorMessage,
+
+                        onCreateTeam: project == null
+                            ? null
+                            : (name) {
+                                context.read<TeamBloc>().add(
+                                  AddTeam(
+                                    projectId: project.projectId,
+                                    name: name,
+                                  ),
+                                );
+                              },
+
+                        onPostSkills: project == null
+                            ? null
+                            : (message) {
+                                context.read<TeamBloc>().add(
+                                  AddTeamRequest(
+                                    courseId: project.courseId,
+                                    message: message,
+                                  ),
+                                );
+                              },
+
+                        onDeleteRequest: request == null
+                            ? null
+                            : () {
+                                context.read<TeamBloc>().add(
+                                  DeleteTeamRequest(id: request.id),
+                                );
+                              },
+
+                        onRetry: project == null || state.isBusy
+                            ? null
+                            : () {
+                                context.read<TeamBloc>().add(
+                                  SelectProject(project: project),
+                                );
+                              },
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
