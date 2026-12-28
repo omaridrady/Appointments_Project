@@ -3,8 +3,9 @@ import 'package:appointments_projects_app/models/dto_prof_team.dart';
 
 class ProfessorTeamCard extends StatelessWidget {
   final DtoProfTeam team;
+  final VoidCallback? onOpen;
 
-  const ProfessorTeamCard({super.key, required this.team});
+  const ProfessorTeamCard({super.key, required this.team, this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +83,17 @@ class ProfessorTeamCard extends StatelessWidget {
                         "${MaterialLocalizations.of(context).formatMediumDate(submission.toLocal())}",
               style: theme.textTheme.bodySmall,
             ),
+            if (onOpen != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: onOpen,
+                  icon: const Icon(Icons.flag_outlined),
+                  label: const Text("View project phases"),
+                ),
+              ),
+            ],
           ],
         ),
       ),

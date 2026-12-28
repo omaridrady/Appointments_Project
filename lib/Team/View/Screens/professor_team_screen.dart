@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Project/View/Screens/professor_team_project_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -217,7 +218,22 @@ class ProfessorTeamScreen extends StatelessWidget {
                         ),
 
                       for (final team in state.teams)
-                        ProfessorTeamCard(team: team),
+                        ProfessorTeamCard(
+                          team: team,
+                          onOpen: state.isBusy
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          ProfessorTeamProjectScreen(
+                                            team: team,
+                                            project: project,
+                                          ),
+                                    ),
+                                  );
+                                },
+                        ),
                     ],
                   ],
                 ],

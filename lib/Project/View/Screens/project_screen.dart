@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Project/View/Screens/student_project_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:appointments_projects_app/Project/View/Screens/professor_project_screen.dart';
@@ -16,6 +17,10 @@ class ProjectScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     if (userType == enUserType.professor) {
       return ProfessorProjectScreen(userId: userId);
+    }
+
+    if (userType == enUserType.student) {
+      return StudentProjectScreen(userId: userId);
     }
 
     return Scaffold(
