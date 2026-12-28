@@ -23,6 +23,18 @@ class TeamBloc extends Bloc<TeamEvent, TeamState> {
             await ProjectService.getStudentProjects(uid);
 
         emit(state.copyWith(status: enStatus.success, projects: projects));
+
+        final selectedId = event.selectProjectId;
+
+        if (selectedId != null) {
+          final matchingProjects = projects.where(
+            (project) => project.projectId == selectedId,
+          );
+
+          if (matchingProjects.isNotEmpty) {
+            add(SelectProject(project: matchingProjects.first));
+          }
+        }
       } catch (e) {
         emit(
           state.copyWith(

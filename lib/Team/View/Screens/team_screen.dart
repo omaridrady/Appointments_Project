@@ -1,15 +1,21 @@
+import 'package:appointments_projects_app/Team/Bloc/received_invitations_state.dart';
+import 'package:appointments_projects_app/Team/Bloc/received_invitations_event.dart';
+import 'package:appointments_projects_app/Team/Bloc/received_invitations_bloc.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/Team/Bloc/team_bloc.dart';
 import 'package:appointments_projects_app/Team/Bloc/team_event.dart';
 import 'package:appointments_projects_app/Team/Bloc/team_state.dart';
+import 'package:appointments_projects_app/Team/View/Screens/member_search_screen.dart';
+import 'package:appointments_projects_app/Team/View/Screens/received_invitations_screen.dart';
 import 'package:appointments_projects_app/Team/View/Widgets/build_team_card.dart';
 import 'package:appointments_projects_app/Team/View/Widgets/course_card.dart';
 import 'package:appointments_projects_app/Team/View/Widgets/my_team_card.dart';
+import 'package:appointments_projects_app/models/dto_team.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:appointments_projects_app/Team/View/Screens/member_search_screen.dart';
 
 class TeamScreen extends StatelessWidget {
   final String userId;
@@ -34,13 +40,23 @@ class TeamScreen extends StatelessWidget {
       );
     }
 
-    return BlocProvider(
-      create: (context) => TeamBloc(uid: userId)..add(LoadProjects()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<TeamBloc>(
+          create: (_) => TeamBloc(uid: userId)..add(LoadProjects()),
+        ),
+        BlocProvider<ReceivedInvitationsBloc>(
+          create: (_) =>
+              ReceivedInvitationsBloc(uid: userId)
+                ..add(LoadReceivedInvitations()),
+        ),
+      ],
       child: MultiBlocListener(
         listeners: [
           BlocListener<TeamBloc, TeamState>(
             listenWhen: (previous, current) =>
                 previous.requestActionStatus != current.requestActionStatus,
+
             listener: (context, state) {
               if (state.requestActionStatus == enStatus.failure) {
                 AppSnackBar.error(
@@ -63,6 +79,7 @@ class TeamScreen extends StatelessWidget {
           BlocListener<TeamBloc, TeamState>(
             listenWhen: (previous, current) =>
                 previous.teamActionStatus != current.teamActionStatus,
+
             listener: (context, state) {
               if (state.teamActionStatus == enStatus.failure) {
                 AppSnackBar.error(
@@ -79,10 +96,74 @@ class TeamScreen extends StatelessWidget {
         ],
 
         child: Scaffold(
-          appBar: AppBar(title: const Text("Teams")),
+          appBar: AppBar(
+            title: const Text("Teams"),
+
+            actions: [
+              BlocBuilder<TeamBloc, TeamState>(
+                builder: (context, state) {
+                  return TextButton.icon(
+                    onPressed: state.isBusy || state.status == enStatus.loading
+                        ? null
+                        : () async {
+                            final invitationsBloc = context
+                                .read<ReceivedInvitationsBloc>();
+
+                            invitationsBloc.add(LoadReceivedInvitations());
+
+                            final team = await Navigator.of(context)
+                                .push<DtoTeam>(
+                                  MaterialPageRoute(
+                                    builder: (_) => BlocProvider.value(
+                                      value: invitationsBloc,
+                                      child: const ReceivedInvitationsScreen(),
+                                    ),
+                                  ),
+                                );
+
+                            if (team == null || !context.mounted) {
+                              return;
+                            }
+
+                            context.read<TeamBloc>().add(
+                              LoadProjects(selectProjectId: team.projectId),
+                            );
+
+                            AppSnackBar.success(context, "You joined the team");
+                          },
+
+                    icon:
+                        BlocBuilder<
+                          ReceivedInvitationsBloc,
+                          ReceivedInvitationsState
+                        >(
+                          builder: (context, invitationState) {
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                const Icon(Icons.mail_outline),
+
+                                if (invitationState.invitations.isNotEmpty)
+                                  const Positioned(
+                                    top: -3,
+                                    right: -3,
+                                    child: _BlinkingInvitationDot(),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+
+                    label: const Text("Invitations"),
+                  );
+                },
+              ),
+            ],
+          ),
 
           body: SafeArea(
             top: false,
+
             child: BlocBuilder<TeamBloc, TeamState>(
               builder: (context, state) {
                 if (state.status == enStatus.initial ||
@@ -119,6 +200,7 @@ class TeamScreen extends StatelessWidget {
 
                 return ListView(
                   padding: const EdgeInsets.only(bottom: 16),
+
                   children: [
                     Text(
                       state.projects.every((p) => p.teamId == null)
@@ -132,6 +214,7 @@ class TeamScreen extends StatelessWidget {
                     CourseCard(
                       courses: state.projects,
                       selectedProjectId: project?.projectId,
+
                       onCourseSelected: state.isBusy
                           ? null
                           : (project) {
@@ -153,13 +236,16 @@ class TeamScreen extends StatelessWidget {
                         Card(
                           child: Padding(
                             padding: const EdgeInsets.all(16),
+
                             child: Column(
                               children: [
                                 Text(
                                   state.teamErrorMessage ??
                                       "Failed to load team",
                                 ),
+
                                 const SizedBox(height: 8),
+
                                 TextButton(
                                   onPressed: () {
                                     context.read<TeamBloc>().add(
@@ -176,6 +262,7 @@ class TeamScreen extends StatelessWidget {
                         MyTeamCard(
                           team: team,
                           userId: userId,
+
                           onFindMember:
                               profId != null &&
                                   profId.trim().isNotEmpty &&
@@ -247,6 +334,62 @@ class TeamScreen extends StatelessWidget {
               },
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BlinkingInvitationDot extends StatefulWidget {
+  const _BlinkingInvitationDot();
+
+  @override
+  State<_BlinkingInvitationDot> createState() => _BlinkingInvitationDotState();
+}
+
+class _BlinkingInvitationDotState extends State<_BlinkingInvitationDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+      value: 1,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.stop();
+      _controller.value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _controller,
+      child: Container(
+        width: 9,
+        height: 9,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.error,
+          shape: BoxShape.circle,
         ),
       ),
     );

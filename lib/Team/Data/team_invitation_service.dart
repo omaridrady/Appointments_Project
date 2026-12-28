@@ -5,6 +5,7 @@ import 'package:appointments_projects_app/models/dto_create_team_request.dart';
 import 'package:appointments_projects_app/models/dto_team_request.dart';
 import 'package:appointments_projects_app/models/dto_team_invitation.dart';
 import 'package:http/http.dart' as http;
+import 'package:appointments_projects_app/models/dto_team.dart';
 
 class TeamInvitationService {
   static Future<DtoTeamRequest> addRequest(
@@ -112,6 +113,46 @@ class TeamInvitationService {
 
     if (response.statusCode == 200) {
       return DtoTeamInvitation.fromJson(jsonDecode(response.body));
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<List<DtoTeamInvitation>> getInvitationsForStudent(
+    String uid,
+  ) async {
+    final response = await http.get(
+      Uri.parse("${ApiConfig.baseUrl}/TeamInvitation/student/$uid"),
+    );
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      return data.map((json) => DtoTeamInvitation.fromJson(json)).toList();
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<DtoTeam> acceptInvitation(int id, String uid) async {
+    final response = await http.patch(
+      Uri.parse("${ApiConfig.baseUrl}/TeamInvitation/$id/student/$uid/accept"),
+    );
+
+    if (response.statusCode == 200) {
+      return DtoTeam.fromJson(jsonDecode(response.body));
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<void> declineInvitation(int id, String uid) async {
+    final response = await http.patch(
+      Uri.parse("${ApiConfig.baseUrl}/TeamInvitation/$id/student/$uid/decline"),
+    );
+
+    if (response.statusCode == 204) {
+      return;
     }
 
     throw Exception(response.body);

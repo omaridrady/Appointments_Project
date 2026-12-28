@@ -2,7 +2,11 @@ import 'package:appointments_projects_app/models/dto_student_project.dart';
 
 abstract class TeamEvent {}
 
-class LoadProjects extends TeamEvent {}
+class LoadProjects extends TeamEvent {
+  final int? selectProjectId;
+
+  LoadProjects({this.selectProjectId});
+}
 
 class SelectProject extends TeamEvent {
   final DtoStudentProject project;
