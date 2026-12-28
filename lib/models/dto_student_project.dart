@@ -6,6 +6,7 @@ class DtoStudentProject {
   final int minStudentNumber;
   final int maxStudentNumber;
   final int? teamId;
+  final String? profId;
 
   DtoStudentProject({
     required this.projectId,
@@ -15,6 +16,7 @@ class DtoStudentProject {
     required this.minStudentNumber,
     required this.maxStudentNumber,
     this.teamId,
+    this.profId,
   });
 
   factory DtoStudentProject.fromJson(Map<String, dynamic> json) =>
@@ -26,6 +28,7 @@ class DtoStudentProject {
         minStudentNumber: json["minStudentNumber"],
         maxStudentNumber: json["maxStudentNumber"],
         teamId: json["teamId"],
+        profId: json["profId"],
       );
 
   Map<String, dynamic> toJson() => {
@@ -36,5 +39,6 @@ class DtoStudentProject {
     "minStudentNumber": minStudentNumber,
     "maxStudentNumber": maxStudentNumber,
     "teamId": teamId,
+    if (profId != null) "profId": profId,
   };
 }

@@ -149,15 +149,6 @@ class BuildTeamCard extends StatelessWidget {
 
             _actionTile(
               context,
-              icon: Icons.person_search_outlined,
-              title: "Find a new member",
-              subtitle: "Invite students who posted their skills.",
-            ),
-
-            const Divider(),
-
-            _actionTile(
-              context,
               icon: Icons.campaign_outlined,
               title: "Post your skills",
               subtitle: "Teams in this course can send you an invite.",

@@ -4,14 +4,18 @@ import 'package:appointments_projects_app/models/dto_team.dart';
 class MyTeamCard extends StatelessWidget {
   final DtoTeam team;
   final String userId;
-
-  const MyTeamCard({super.key, required this.team, required this.userId});
+  final VoidCallback? onFindMember;
+  const MyTeamCard({
+    super.key,
+    required this.team,
+    required this.userId,
+    this.onFindMember,
+  });
 
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-
     final memberCount = team.members.length;
     final validSize =
         memberCount >= team.minStudentNumber &&
@@ -90,6 +94,25 @@ class MyTeamCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (team.leaderId == userId &&
+                memberCount < team.maxStudentNumber) ...[
+              const SizedBox(height: 16),
+
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: onFindMember,
+                  icon: const Icon(Icons.person_search_outlined),
+                  label: const Text("Find a new member"),
+                ),
+              ),
+
+              if (onFindMember == null)
+                Text(
+                  "Member search requires the professor ID from the server.",
+                  style: text.bodySmall,
+                ),
+            ],
           ],
         ),
       ),

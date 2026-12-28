@@ -9,6 +9,7 @@ import 'package:appointments_projects_app/Team/View/Widgets/my_team_card.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:appointments_projects_app/Team/View/Screens/member_search_screen.dart';
 
 class TeamScreen extends StatelessWidget {
   final String userId;
@@ -114,6 +115,7 @@ class TeamScreen extends StatelessWidget {
                 final project = state.selectedProject;
                 final request = state.teamRequest;
                 final team = state.team;
+                final profId = project?.profId;
 
                 return ListView(
                   padding: const EdgeInsets.only(bottom: 16),
@@ -171,7 +173,28 @@ class TeamScreen extends StatelessWidget {
                           ),
                         )
                       else if (team != null)
-                        MyTeamCard(team: team, userId: userId),
+                        MyTeamCard(
+                          team: team,
+                          userId: userId,
+                          onFindMember:
+                              profId != null &&
+                                  profId.trim().isNotEmpty &&
+                                  team.leaderId == userId &&
+                                  team.members.length < team.maxStudentNumber
+                              ? () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => MemberSearchScreen(
+                                        courseId: project.courseId,
+                                        profId: profId,
+                                        team: team,
+                                        userId: userId,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              : null,
+                        ),
                     ] else
                       BuildTeamCard(
                         selectedProject: project,

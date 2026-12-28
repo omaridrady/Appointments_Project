@@ -19,6 +19,7 @@ final projectJson = {
   "minStudentNumber": 2,
   "maxStudentNumber": 4,
   "teamId": null,
+  "profId": "prof-1",
 };
 
 final teamJson = {
@@ -139,6 +140,7 @@ void main() {
           expect(bloc.state.selectedProject?.teamId, 10);
           expect(bloc.state.projects.first.teamId, 10);
           expect(bloc.state.teamRequest, isNull);
+          expect(bloc.state.selectedProject?.profId, "prof-1");
 
           // Prevent creating a second team in the same project.
 

@@ -1,5 +1,5 @@
 import 'dart:convert';
-
+import 'package:appointments_projects_app/models/dto_student_search.dart';
 import 'package:appointments_projects_app/Helpers/api_config.dart';
 import 'package:appointments_projects_app/models/dto_create_team_request.dart';
 import 'package:appointments_projects_app/models/dto_team_request.dart';
@@ -54,6 +54,45 @@ class TeamInvitationService {
 
     if (response.statusCode == 204) {
       return;
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<List<DtoTeamRequest>> getRequestsForCourse(
+    int courseId,
+    String profId,
+  ) async {
+    final response = await http.get(
+      Uri.parse(
+        "${ApiConfig.baseUrl}/TeamInvitation/request/course/$courseId/prof/$profId",
+      ),
+    );
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      return data.map((json) => DtoTeamRequest.fromJson(json)).toList();
+    }
+
+    throw Exception(response.body);
+  }
+
+  static Future<List<DtoStudentSearch>> searchStudents(
+    int courseId,
+    String profId,
+    String name,
+  ) async {
+    final response = await http.get(
+      Uri.parse(
+        "${ApiConfig.baseUrl}/TeamInvitation/search/course/$courseId/prof/$profId",
+      ).replace(queryParameters: {"name": name.trim()}),
+    );
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      return data.map((json) => DtoStudentSearch.fromJson(json)).toList();
     }
 
     throw Exception(response.body);

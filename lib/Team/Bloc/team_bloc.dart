@@ -236,6 +236,7 @@ class TeamBloc extends Bloc<TeamEvent, TeamState> {
           minStudentNumber: project.minStudentNumber,
           maxStudentNumber: project.maxStudentNumber,
           teamId: team.id,
+          profId: project.profId,
         );
 
         final updatedProjects = state.projects.map((item) {
