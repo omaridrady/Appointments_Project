@@ -22,6 +22,12 @@ class InvitationCard extends StatelessWidget {
 
     return Card(
       color: color.surfaceContainer,
+      elevation: 2,
+      shadowColor: color.shadow.withValues(alpha: 0.16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: color.outlineVariant.withValues(alpha: 0.65)),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -57,6 +63,18 @@ class InvitationCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      foregroundColor: color.primary,
+                      side: BorderSide(
+                        color: isProcessing || onDecline == null
+                            ? color.outlineVariant
+                            : color.primary,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     onPressed: isProcessing ? null : onDecline,
                     child: const Text("Decline"),
                   ),
@@ -66,6 +84,12 @@ class InvitationCard extends StatelessWidget {
 
                 Expanded(
                   child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     onPressed: isProcessing ? null : onAccept,
                     child: const Text("Accept"),
                   ),

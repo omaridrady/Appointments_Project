@@ -4,6 +4,7 @@ import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_date
 import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_state.dart';
 import 'package:appointments_projects_app/models/dto_blocked_date.dart';
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Profile/View/Widgets/profile_panel.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class BlockedDatesContainer extends StatelessWidget {
@@ -81,12 +82,12 @@ class BlockedDatesContainer extends StatelessWidget {
         backgroundColor: color.surfaceContainer,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        scrollable: true,
         title: Text(
           "Unblock this date?",
-          style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            fontSize: 20,
-          ),
+          style: Theme.of(
+            dialogContext,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         content: Text(
           "Students will be able to book on ${_format(blockedDate.date)} "
@@ -97,12 +98,15 @@ class BlockedDatesContainer extends StatelessWidget {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text("Cancel"),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
+          FilledButton(
+            style: FilledButton.styleFrom(
               backgroundColor: color.error,
               foregroundColor: color.onError,
               minimumSize: const Size(100, 48),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text("Unblock"),
@@ -129,106 +133,96 @@ class BlockedDatesContainer extends StatelessWidget {
         final bool isLoading = isBusy && blockedDates.isEmpty;
 
         // Same card style as the other profile cards (office hours, slot duration).
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          elevation: 0,
-          color: color.surfaceContainer,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.event_busy_outlined, color: color.primary),
-                    const SizedBox(width: 8),
-                    Text(
-                      "Blocked dates",
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: color.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "Students can't book on these days. Bookings already made on a "
-                  "blocked day are cancelled.",
-                  style: text.bodySmall?.copyWith(
-                    color: color.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
+        return ProfilePanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("Blocked dates", style: text.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                "Blocking a date prevents new bookings and cancels existing ones.",
+                style: text.bodySmall?.copyWith(color: color.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
 
-                if (isLoading)
-                  const Center(child: CircularProgressIndicator())
-                else if (blockedDates.isEmpty)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        "No blocked dates",
-                        style: text.bodyMedium?.copyWith(
-                          color: color.onSurfaceVariant,
+              if (isLoading)
+                const Center(child: CircularProgressIndicator())
+              else if (blockedDates.isEmpty)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.event_busy_outlined,
+                          size: 36,
+                          color: color.onSurfaceVariant.withValues(alpha: 0.65),
                         ),
-                      ),
+                        const SizedBox(height: 10),
+                        Text("No blocked dates", style: text.bodySmall),
+                      ],
                     ),
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: List.generate(blockedDates.length, (index) {
-                      final blockedDate = blockedDates[index];
-                      return InputChip(
-                        avatar: Icon(Icons.block, size: 18, color: color.error),
-                        label: Text(_format(blockedDate.date)),
-                        backgroundColor: color.errorContainer,
-                        labelStyle: TextStyle(color: color.onErrorContainer),
-                        side: BorderSide.none,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        // The delete icon only shows when onDeleted is set.
-                        deleteIcon: Icon(
-                          Icons.delete_outline_rounded,
-                          size: 18,
-                          color: isBusy
-                              ? color.onErrorContainer.withValues(alpha: 0.4)
-                              : color.error,
-                        ),
-                        deleteButtonTooltipMessage: "Unblock date",
-                        onDeleted: isBusy
-                            ? null
-                            : () => _deleteBlockedDate(context, blockedDate),
-                      );
-                    }),
                   ),
-
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: isBusy
-                        ? null
-                        : () => _pickDate(context, blockedDates),
-                    icon: isBusy
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.add),
-                    label: const Text("Block a date"),
-                  ),
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(blockedDates.length, (index) {
+                    final blockedDate = blockedDates[index];
+                    return InputChip(
+                      avatar: Icon(Icons.block, size: 18, color: color.error),
+                      label: Text(_format(blockedDate.date)),
+                      backgroundColor: color.errorContainer,
+                      labelStyle: TextStyle(color: color.onErrorContainer),
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      // The delete icon only shows when onDeleted is set.
+                      deleteIcon: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: isBusy
+                            ? color.onErrorContainer.withValues(alpha: 0.4)
+                            : color.error,
+                      ),
+                      deleteButtonTooltipMessage: "Unblock date",
+                      onDeleted: isBusy
+                          ? null
+                          : () => _deleteBlockedDate(context, blockedDate),
+                    );
+                  }),
                 ),
-              ],
-            ),
+
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    foregroundColor: color.primary,
+                    side: BorderSide(
+                      color: isBusy ? color.outlineVariant : color.primary,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: isBusy
+                      ? null
+                      : () => _pickDate(context, blockedDates),
+                  icon: isBusy
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.add),
+                  label: const Text("Block a date"),
+                ),
+              ),
+            ],
           ),
         );
       },

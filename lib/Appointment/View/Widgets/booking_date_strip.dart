@@ -5,7 +5,6 @@ import 'package:appointments_projects_app/Appointment/Bloc/appointment_state.dar
 import 'package:appointments_projects_app/Helpers/date_label.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
 
-/// The next days the student can pick from.
 class BookingDateStrip extends StatelessWidget {
   final DateTime selectedDate;
   final ValueChanged<DateTime> onDateSelected;
@@ -19,14 +18,10 @@ class BookingDateStrip extends StatelessWidget {
   static const _bookingWindowDays = 14;
   static const _dayWidth = 58.0;
 
-  // The API returns slots for one day at a time, so the strip can't know
-  // in advance which days are empty; an empty day shows "No slots on
-  // this day" after it is picked.
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AppointmentBloc, AppointmentState>(
       builder: (context, state) {
-        // The day cannot change while the booking request is running.
         final isBooking = state.appointmentStatus == enStatus.loading;
         final today = DateUtils.dateOnly(DateTime.now());
         final color = Theme.of(context).colorScheme;
@@ -42,10 +37,20 @@ class BookingDateStrip extends StatelessWidget {
               final date = DateTime(today.year, today.month, today.day + index);
               final isToday = DateUtils.isSameDay(date, today);
               final selected = DateUtils.isSameDay(date, selectedDate);
-              final background = selected
+              final unavailable =
+                  selected &&
+                  state.slotStatus == enStatus.success &&
+                  state.slots.isEmpty;
+
+              final background = unavailable
+                  ? color.surfaceContainerHighest
+                  : selected
                   ? color.primary
                   : color.surfaceContainer;
-              final foreground = selected ? color.onPrimary : color.onSurface;
+
+              final foreground = selected && !unavailable
+                  ? color.onPrimary
+                  : color.onSurface;
               final shape = StadiumBorder(
                 side: BorderSide(
                   color: selected ? color.primary : const Color(0xFFDEE2E8),
@@ -107,7 +112,11 @@ class BookingDateStrip extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      isToday ? "Today" : "",
+                      unavailable
+                          ? "No slots"
+                          : isToday
+                          ? "Today"
+                          : "",
                       style: text.bodySmall?.copyWith(
                         fontSize: 10,
                         color: color.onSurfaceVariant,

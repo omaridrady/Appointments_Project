@@ -61,15 +61,25 @@ class _PagesNavigatorState extends State<PagesNavigator> {
 
   @override
   Widget build(BuildContext context) {
+    final isGuest = widget.userType == enUserType.guest;
+    final signedInUser = FirebaseAuth.instance.currentUser;
     final pages = [
       HomeScreen(
+        userId: widget.userId,
         userType: widget.userType,
         isActive: _selectedIndex == 0,
         onViewAll: () => _pageController.jumpToPage(1),
+        onViewTeams: isGuest ? null : () => _pageController.jumpToPage(2),
+        onViewProjects: isGuest ? null : () => _pageController.jumpToPage(3),
+        userName: signedInUser?.uid == widget.userId
+            ? signedInUser?.displayName
+            : null,
       ),
       AppointmentScreen(userType: widget.userType, userId: widget.userId),
-      TeamScreen(userId: widget.userId, userType: widget.userType),
-      ProjectScreen(userId: widget.userId, userType: widget.userType),
+      if (!isGuest) ...[
+        TeamScreen(userId: widget.userId, userType: widget.userType),
+        ProjectScreen(userId: widget.userId, userType: widget.userType),
+      ],
       ProfileScreen(userType: widget.userType, onLogout: _logout),
     ];
 
@@ -95,6 +105,7 @@ class _PagesNavigatorState extends State<PagesNavigator> {
         top: false,
         child: CustomNavBar(
           selectedIndex: _selectedIndex,
+          showTeamAndProject: !isGuest,
           onTapChange: (index) {
             _pageController.jumpToPage(index);
           },

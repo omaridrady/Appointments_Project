@@ -127,17 +127,28 @@ class _SubmissionFormState extends State<_SubmissionForm> {
 
     return AlertDialog(
       scrollable: true,
-      backgroundColor: colors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      backgroundColor: colors.surfaceContainer,
       surfaceTintColor: Colors.transparent,
 
-      title: Text("Submit phase", style: theme.textTheme.titleLarge),
+      title: Text(
+        "Submit phase",
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
 
       content: SizedBox(
         width: 390,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.phaseName, style: theme.textTheme.titleMedium),
+            Text(
+              widget.phaseName,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
 
             const SizedBox(height: 16),
 
@@ -157,25 +168,47 @@ class _SubmissionFormState extends State<_SubmissionForm> {
 
             const SizedBox(height: 12),
 
-            Row(
-              children: [
-                Expanded(
-                  child: Text("Attachments", style: theme.textTheme.titleSmall),
+            Text("Attachments", style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: picking ? null : _pickFiles,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 12,
                 ),
-
-                TextButton.icon(
-                  onPressed: picking ? null : _pickFiles,
-                  icon: const Icon(Icons.attach_file),
-                  label: const Text("Add files"),
+                side: BorderSide(
+                  color: picking ? colors.outlineVariant : colors.primary,
                 ),
-              ],
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_upload_outlined, size: 28),
+                  const SizedBox(height: 6),
+                  const Text("Add files"),
+                  const SizedBox(height: 4),
+                  Text(
+                    "Up to 20 MB per file",
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(height: 8),
 
             if (picking) const LinearProgressIndicator(),
 
             for (int i = 0; i < files.length; i++)
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                tileColor: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 leading: const Icon(Icons.insert_drive_file_outlined),
                 title: Text(files[i].fileName),
                 subtitle: Text(_fileSize(files[i].size)),
@@ -194,8 +227,7 @@ class _SubmissionFormState extends State<_SubmissionForm> {
               ),
 
             Text(
-              "PDF, DOCX, PPTX and supported images. "
-              "Up to 20 MB per file.",
+              "PDF, DOCX, PPTX and supported images.",
               style: theme.textTheme.bodySmall,
             ),
 
@@ -208,12 +240,17 @@ class _SubmissionFormState extends State<_SubmissionForm> {
       ),
 
       actions: [
-        OutlinedButton(
+        TextButton(
           onPressed: picking ? null : () => Navigator.of(context).pop(),
           child: const Text("Cancel"),
         ),
 
         FilledButton(
+          style: FilledButton.styleFrom(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           onPressed: picking || files.isEmpty
               ? null
               : () {

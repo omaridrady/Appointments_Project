@@ -1,3 +1,8 @@
+import 'package:appointments_projects_app/Helpers/app_settings.dart';
+import 'package:appointments_projects_app/Team/View/Widgets/team_notifications_button.dart';
+import 'package:appointments_projects_app/Team/Data/team_notification_repository.dart';
+import 'package:appointments_projects_app/Team/Data/team_redistribution_repository.dart';
+import 'package:appointments_projects_app/Project/Data/team_submission_repository.dart';
 import 'package:appointments_projects_app/Team/View/Screens/professor_team_screen.dart';
 import 'package:appointments_projects_app/Team/Bloc/received_invitations_state.dart';
 import 'package:appointments_projects_app/Team/Bloc/received_invitations_event.dart';
@@ -20,16 +25,28 @@ import 'package:appointments_projects_app/models/user_type.dart';
 
 class TeamScreen extends StatelessWidget {
   final String userId;
+  final TeamNotificationRepository? notificationRepository;
+  final TeamSubmissionRepository? submissionRepository;
+  final TeamRedistributionRepository? redistributionRepository;
   final enUserType userType;
 
-  const TeamScreen({super.key, required this.userId, required this.userType});
+  const TeamScreen({
+    super.key,
+    required this.userId,
+    required this.userType,
+    this.submissionRepository,
+    this.redistributionRepository,
+    this.notificationRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
     if (userType == enUserType.professor) {
-      return ProfessorTeamScreen(userId: userId);
+      return ProfessorTeamScreen(
+        userId: userId,
+        submissionRepository: submissionRepository,
+        redistributionRepository: redistributionRepository,
+      );
     }
 
     if (userType != enUserType.student) {
@@ -46,6 +63,7 @@ class TeamScreen extends StatelessWidget {
     }
 
     return MultiBlocProvider(
+      key: ValueKey(userId),
       providers: [
         BlocProvider<TeamBloc>(
           create: (_) => TeamBloc(uid: userId)..add(LoadProjects()),
@@ -108,6 +126,12 @@ class TeamScreen extends StatelessWidget {
             title: const Text("Teams"),
 
             actions: [
+              if (notificationRepository != null)
+                TeamNotificationsButton(
+                  repository: notificationRepository!,
+                  userId: userId,
+                ),
+
               BlocBuilder<TeamBloc, TeamState>(
                 builder: (context, state) {
                   return TextButton.icon(
@@ -129,9 +153,13 @@ class TeamScreen extends StatelessWidget {
                                   ),
                                 );
 
-                            if (team == null || !context.mounted) {
-                              return;
+                            if (!context.mounted) return;
+
+                            if (!invitationsBloc.isClosed) {
+                              invitationsBloc.add(LoadReceivedInvitations());
                             }
+
+                            if (team == null) return;
 
                             context.read<TeamBloc>().add(
                               LoadProjects(selectProjectId: team.projectId),
@@ -146,18 +174,21 @@ class TeamScreen extends StatelessWidget {
                           ReceivedInvitationsState
                         >(
                           builder: (context, invitationState) {
-                            return Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                const Icon(Icons.mail_outline),
-
-                                if (invitationState.invitations.isNotEmpty)
-                                  const Positioned(
-                                    top: -3,
-                                    right: -3,
-                                    child: _BlinkingInvitationDot(),
-                                  ),
-                              ],
+                            return ListenableBuilder(
+                              listenable: AppSettings.instance,
+                              builder: (context, _) => Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  const Icon(Icons.mail_outline),
+                                  if (invitationState.invitations.isNotEmpty &&
+                                      AppSettings.instance.notificationsEnabled)
+                                    const Positioned(
+                                      top: -3,
+                                      right: -3,
+                                      child: TeamNotificationDot(),
+                                    ),
+                                ],
+                              ),
                             );
                           },
                         ),
@@ -210,18 +241,11 @@ class TeamScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 16),
 
                   children: [
-                    Text(
-                      state.projects.every((p) => p.teamId == null)
-                          ? "You don't have a team yet. Choose the course first, then build your team for it."
-                          : "Choose your course to view or manage your team.",
-                      style: text.bodySmall,
-                    ),
-
-                    const SizedBox(height: 8),
-
                     CourseCard(
                       courses: state.projects,
                       selectedProjectId: project?.projectId,
+                      teamLayout: true,
+                      collapseSelected: project?.teamId != null,
 
                       onCourseSelected: state.isBusy
                           ? null
@@ -232,7 +256,10 @@ class TeamScreen extends StatelessWidget {
                             },
                     ),
 
-                    const SizedBox(height: 12),
+                    if (project != null && project.teamId == null)
+                      const Divider(height: 24)
+                    else
+                      const SizedBox(height: 12),
 
                     if (project != null && project.teamId != null) ...[
                       if (state.teamStatus == enStatus.loading)
@@ -367,62 +394,6 @@ class TeamScreen extends StatelessWidget {
               },
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BlinkingInvitationDot extends StatefulWidget {
-  const _BlinkingInvitationDot();
-
-  @override
-  State<_BlinkingInvitationDot> createState() => _BlinkingInvitationDotState();
-}
-
-class _BlinkingInvitationDotState extends State<_BlinkingInvitationDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-      value: 1,
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    if (MediaQuery.of(context).disableAnimations) {
-      _controller.stop();
-      _controller.value = 1;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _controller,
-      child: Container(
-        width: 9,
-        height: 9,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.error,
-          shape: BoxShape.circle,
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/date_label.dart';
 import 'package:appointments_projects_app/models/dto_milestone.dart';
 
 enum _MilestoneAction { edit, delete }
@@ -19,17 +20,12 @@ class ProjectMilestoneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme;
-    final locale = MaterialLocalizations.of(context);
 
     final deadline = milestone.deadLine.toLocal();
     final deadlinePassed = deadline.isBefore(DateTime.now());
 
-    final date = locale.formatMediumDate(deadline);
-
-    final time = locale.formatTimeOfDay(
-      TimeOfDay.fromDateTime(deadline),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final date = dateLabel(deadline, short: true);
+    final time = TimeOfDay.fromDateTime(deadline).format(context).toLowerCase();
 
     return Card(
       color: color.surfaceContainer,
@@ -50,6 +46,9 @@ class ProjectMilestoneCard extends StatelessWidget {
                 if (onEdit != null || onDelete != null)
                   PopupMenuButton<_MilestoneAction>(
                     tooltip: "Phase actions",
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     onSelected: (action) {
                       switch (action) {
                         case _MilestoneAction.edit:
@@ -64,14 +63,30 @@ class ProjectMilestoneCard extends StatelessWidget {
                       if (onEdit != null)
                         const PopupMenuItem(
                           value: _MilestoneAction.edit,
-                          child: Text("Edit phase"),
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_outlined, size: 20),
+                              SizedBox(width: 10),
+                              Text("Edit phase"),
+                            ],
+                          ),
                         ),
                       if (onDelete != null)
                         PopupMenuItem(
                           value: _MilestoneAction.delete,
-                          child: Text(
-                            "Delete phase",
-                            style: TextStyle(color: color.error),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.delete_outline,
+                                color: color.error,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                "Delete phase",
+                                style: TextStyle(color: color.error),
+                              ),
+                            ],
                           ),
                         ),
                     ],
@@ -79,7 +94,13 @@ class ProjectMilestoneCard extends StatelessWidget {
               ],
             ),
 
-            Text(milestone.description, style: theme.textTheme.bodyMedium),
+            if (milestone.description.trim().isNotEmpty)
+              Text(
+                milestone.description,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: color.onSurfaceVariant,
+                ),
+              ),
 
             const SizedBox(height: 12),
 
@@ -91,7 +112,7 @@ class ProjectMilestoneCard extends StatelessWidget {
 
                 Expanded(
                   child: Text(
-                    "$date · $time",
+                    "Due $date · $time",
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -102,8 +123,9 @@ class ProjectMilestoneCard extends StatelessWidget {
               const SizedBox(height: 8),
               Chip(
                 label: const Text("Deadline passed"),
-                backgroundColor: color.tertiaryContainer,
-                labelStyle: TextStyle(color: color.onTertiaryContainer),
+                backgroundColor: color.errorContainer,
+                side: BorderSide.none,
+                labelStyle: TextStyle(color: color.onErrorContainer),
               ),
             ],
           ],

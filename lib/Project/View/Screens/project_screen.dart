@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Project/Data/team_submission_repository.dart';
 import 'package:appointments_projects_app/Project/View/Screens/student_project_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
@@ -5,12 +6,14 @@ import 'package:appointments_projects_app/Project/View/Screens/professor_project
 
 class ProjectScreen extends StatelessWidget {
   final String userId;
+  final TeamSubmissionRepository? submissionRepository;
   final enUserType userType;
 
   const ProjectScreen({
     super.key,
     required this.userId,
     required this.userType,
+    this.submissionRepository,
   });
 
   @override
@@ -20,7 +23,10 @@ class ProjectScreen extends StatelessWidget {
     }
 
     if (userType == enUserType.student) {
-      return StudentProjectScreen(userId: userId);
+      return StudentProjectScreen(
+        userId: userId,
+        submissionRepository: submissionRepository,
+      );
     }
 
     return Scaffold(

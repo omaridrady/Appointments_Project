@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/date_label.dart';
 import 'package:appointments_projects_app/models/dto_appointment.dart';
 
 class AppointmentCard extends StatelessWidget {
@@ -23,13 +24,29 @@ class AppointmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    final start = appointment.startTime.toLocal();
+    final end = appointment.endTime.toLocal();
+
+    String time(DateTime date) =>
+        TimeOfDay.fromDateTime(date).format(context).toLowerCase();
 
     // The professor sees who booked; the student or guest sees the professor.
     final student = appointment.student;
     final guest = appointment.guest;
     final visitorName = student?.name ?? guest?.name ?? "Unknown visitor";
-    final name = showAttendee ? visitorName : appointment.profName;
+    final name = (showAttendee ? visitorName : appointment.profName).trim();
+    final prefix = RegExp(r'^Dr\.?\s+', caseSensitive: false);
+    final displayName = showAttendee || prefix.hasMatch(name) || name.isEmpty
+        ? name
+        : "Dr. $name";
+
+    final initials = name
+        .replaceFirst(prefix, "")
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -54,17 +71,14 @@ class AppointmentCard extends StatelessWidget {
                 CircleAvatar(
                   backgroundColor: color.primaryContainer,
                   foregroundColor: color.onPrimaryContainer,
-                  child: Text(name.isEmpty ? "?" : name[0].toUpperCase()),
+                  child: Text(initials.isEmpty ? "?" : initials),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        showAttendee ? name : "Dr. $name",
-                        style: text.bodyMedium,
-                      ),
+                      Text(displayName, style: text.bodyMedium),
                       if (showAttendee && student != null)
                         Text(
                           "${student.educationLevel.name} student, GPA ${student.gpa}",
@@ -88,10 +102,9 @@ class AppointmentCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(
-              "${days[appointment.startTime.weekday - 1]}, ${appointment.startTime.hour} : ${appointment.startTime.minute} - ${appointment.endTime.hour} : ${appointment.endTime.minute}",
-              style: text.titleMedium,
-            ),
+            Text(dateLabel(start, short: true), style: text.bodySmall),
+            const SizedBox(height: 4),
+            Text("${time(start)} – ${time(end)}", style: text.titleMedium),
             if (appointment.officeLocation.isNotEmpty) ...[
               const SizedBox(height: 5),
               Row(

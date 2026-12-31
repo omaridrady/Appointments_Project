@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/date_label.dart';
 import 'package:appointments_projects_app/models/dto_milestone.dart';
 
 typedef MilestoneDetails = ({
@@ -98,23 +99,25 @@ class _MilestoneFormState extends State<_MilestoneForm> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final localizations = MaterialLocalizations.of(context);
     final editing = widget.milestone != null;
     final deadline = deadLine;
 
     final deadlineLabel = deadline == null
         ? "Select date and time"
-        : "${localizations.formatMediumDate(deadline)} · "
-              "${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(deadline), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}";
+        : "${dateLabel(deadline, short: true)} · "
+              "${TimeOfDay.fromDateTime(deadline).format(context).toLowerCase()}";
 
     return AlertDialog(
       scrollable: true,
-      backgroundColor: colors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      backgroundColor: colors.surfaceContainer,
       surfaceTintColor: Colors.transparent,
 
       title: Text(
         editing ? "Edit phase" : "Add phase",
-        style: theme.textTheme.titleLarge,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
       ),
 
       content: SizedBox(
@@ -122,7 +125,7 @@ class _MilestoneFormState extends State<_MilestoneForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text("Phase title *", style: theme.textTheme.titleSmall),
+            Text("Phase title", style: theme.textTheme.titleSmall),
 
             const SizedBox(height: 6),
 
@@ -139,7 +142,7 @@ class _MilestoneFormState extends State<_MilestoneForm> {
 
             const SizedBox(height: 14),
 
-            Text("Description *", style: theme.textTheme.titleSmall),
+            Text("Description", style: theme.textTheme.titleSmall),
 
             const SizedBox(height: 6),
 
@@ -158,11 +161,18 @@ class _MilestoneFormState extends State<_MilestoneForm> {
 
             const SizedBox(height: 14),
 
-            Text("Deadline *", style: theme.textTheme.titleSmall),
+            Text("Deadline", style: theme.textTheme.titleSmall),
 
             const SizedBox(height: 6),
 
             OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                side: BorderSide(color: colors.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
               onPressed: _pickDeadline,
               icon: const Icon(Icons.calendar_month_outlined),
               label: Text(deadlineLabel),
@@ -178,12 +188,17 @@ class _MilestoneFormState extends State<_MilestoneForm> {
       ),
 
       actions: [
-        OutlinedButton(
+        TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text("Cancel"),
         ),
 
         FilledButton(
+          style: FilledButton.styleFrom(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           onPressed: isValid
               ? () {
                   Navigator.of(context).pop<MilestoneDetails>((

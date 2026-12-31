@@ -30,30 +30,36 @@ class _PostSkillsFormState extends State<_PostSkillsForm> {
     return AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceContainer,
       surfaceTintColor: Colors.transparent,
-      title: Text("Post your skills", style: theme.textTheme.titleLarge),
+      title: Text(
+        "Post team request",
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: colors.onSurface,
+        ),
+      ),
       contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       content: SizedBox(
         width: 390,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.courseName, style: theme.textTheme.titleMedium),
+            Text(widget.courseName, style: theme.textTheme.bodySmall),
             const SizedBox(height: 8),
             Text(
-              "Your profile skills will be included with your request.",
+              "Includes your profile skills.",
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
-            Text("Message *", style: theme.textTheme.titleSmall),
-            const SizedBox(height: 6),
             TextField(
               minLines: 2,
               maxLines: 4,
               maxLength: 500,
               decoration: const InputDecoration(
-                hintText: "Write a short message...",
+                labelText: "Message",
+                alignLabelWithHint: true,
+                counterText: "",
                 border: OutlineInputBorder(),
               ),
               onChanged: (value) {
@@ -64,17 +70,23 @@ class _PostSkillsFormState extends State<_PostSkillsForm> {
         ),
       ),
       actions: [
-        OutlinedButton(
+        TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text("Cancel"),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           onPressed: message.trim().isEmpty || message.trim().length > 500
               ? null
               : () {
                   Navigator.of(context).pop(message.trim());
                 },
-          child: const Text("Post"),
+          child: const Text("Post request"),
         ),
       ],
     );

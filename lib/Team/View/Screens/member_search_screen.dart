@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/app_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
@@ -27,11 +28,12 @@ class MemberSearchScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     if (team.leaderId != userId ||
         team.members.length >= team.maxStudentNumber ||
         profId.trim().isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text("Find a new member")),
+        appBar: AppBar(title: const Text("Find members")),
         body: const Center(child: Text("Member search is not available")),
       );
     }
@@ -71,12 +73,33 @@ class MemberSearchScreen extends StatelessWidget {
           length: 2,
           child: Scaffold(
             appBar: AppBar(
-              title: const Text("Find a new member"),
-              bottom: const TabBar(
-                tabs: [
-                  Tab(text: "Team requests"),
-                  Tab(text: "Search students"),
-                ],
+              title: const Text("Find members"),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(52),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TabBar(
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicatorPadding: const EdgeInsets.all(4),
+                      indicator: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      dividerColor: Colors.transparent,
+                      labelColor: colors.onPrimaryContainer,
+                      unselectedLabelColor: colors.onSurfaceVariant,
+                      tabs: const [
+                        Tab(text: "Team requests"),
+                        Tab(text: "Search students"),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
 
@@ -89,7 +112,7 @@ class MemberSearchScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                     child: Text(
                       team.courseName,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
 
@@ -131,11 +154,14 @@ class _MemberRequestsList extends StatelessWidget {
         }
 
         if (state.requests.isEmpty) {
-          return const Center(child: Text("No team requests found"));
+          return const _EmptySearchView(
+            icon: Icons.groups_outlined,
+            message: "No team requests yet",
+          );
         }
 
         return ListView.builder(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           itemCount: state.requests.length,
           itemBuilder: (context, index) {
             final request = state.requests[index];
@@ -173,6 +199,7 @@ class _StudentSearchList extends StatefulWidget {
 class _StudentSearchListState extends State<_StudentSearchList>
     with AutomaticKeepAliveClientMixin {
   Timer? _debounce;
+  final _searchController = TextEditingController();
 
   String _query = "";
   bool _waitingForSearch = false;
@@ -202,6 +229,7 @@ class _StudentSearchListState extends State<_StudentSearchList>
   @override
   void dispose() {
     _debounce?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -210,21 +238,13 @@ class _StudentSearchListState extends State<_StudentSearchList>
     super.build(context);
 
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Column(
         children: [
-          TextField(
+          AppSearchField(
+            controller: _searchController,
+            hintText: "Search students",
             onChanged: _onSearchChanged,
-            decoration: InputDecoration(
-              hintText: "Search by student name",
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-            ),
           ),
 
           const SizedBox(height: 12),
@@ -251,7 +271,10 @@ class _StudentSearchListState extends State<_StudentSearchList>
                 }
 
                 if (state.students.isEmpty) {
-                  return const Center(child: Text("No students found"));
+                  return const _EmptySearchView(
+                    icon: Icons.person_search_outlined,
+                    message: "No students found",
+                  );
                 }
 
                 return ListView.builder(
@@ -302,6 +325,32 @@ class _RetryView extends StatelessWidget {
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 8),
           TextButton(onPressed: onRetry, child: const Text("Retry")),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptySearchView extends StatelessWidget {
+  final IconData icon;
+  final String message;
+
+  const _EmptySearchView({required this.icon, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 36,
+            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+          ),
+          const SizedBox(height: 12),
+          Text(message, style: theme.textTheme.bodySmall),
         ],
       ),
     );

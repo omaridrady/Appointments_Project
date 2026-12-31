@@ -6,6 +6,7 @@ import 'package:appointments_projects_app/Profile/View/Widgets/add_office_hour_d
 import 'package:appointments_projects_app/Profile/View/Widgets/office_hour_card.dart';
 import 'package:appointments_projects_app/models/dto_office_hour.dart';
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Profile/View/Widgets/profile_panel.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class OfficeHoursContainer extends StatelessWidget {
@@ -39,12 +40,12 @@ class OfficeHoursContainer extends StatelessWidget {
         backgroundColor: color.surfaceContainer,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        scrollable: true,
         title: Text(
           "Delete office hour?",
-          style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            fontSize: 20,
-          ),
+          style: Theme.of(
+            dialogContext,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         content: const Text(
           "Remove this office hour from your weekly schedule?",
@@ -54,12 +55,15 @@ class OfficeHoursContainer extends StatelessWidget {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text("Cancel"),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
+          FilledButton(
+            style: FilledButton.styleFrom(
               backgroundColor: color.error,
               foregroundColor: color.onError,
               minimumSize: const Size(100, 48),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text("Delete"),
@@ -84,86 +88,90 @@ class OfficeHoursContainer extends StatelessWidget {
         // is nothing to show yet, so adding keeps the list visible.
         final bool isBusy = state.status == enStatus.loading;
         final bool isFirstLoad = isBusy && officeHours.isEmpty;
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          elevation: 0,
-          color: color.surfaceContainer,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  "Office Hours",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: color.onSurface,
+        return ProfilePanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text("Office hours", style: theme.textTheme.titleMedium),
+              const SizedBox(height: 10),
+              if (isFirstLoad)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: CircularProgressIndicator(
+                      color: color.onPrimaryContainer,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                if (isFirstLoad)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: CircularProgressIndicator(
-                        color: color.onPrimaryContainer,
+                )
+              else if (officeHours.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.schedule_outlined,
+                        size: 36,
+                        color: color.onSurfaceVariant.withValues(alpha: 0.65),
                       ),
-                    ),
-                  )
-                else if (officeHours.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Center(child: Text("No office hours yet")),
-                  )
-                else
-                  ...officeHours.map(
-                    (officeHour) => OfficeHourCard(
-                      day: officeHour.day,
-                      startTime: officeHour.startTime,
-                      endTime: officeHour.endTime,
-                      onEdit: isBusy
-                          ? null
-                          : () => _editOfficeHour(context, officeHour),
-                      onDelete: isBusy
-                          ? null
-                          : () => _deleteOfficeHour(context, officeHour),
-                    ),
+                      const SizedBox(height: 10),
+                      Text(
+                        "No office hours yet",
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
                   ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: isBusy
+                )
+              else
+                ...officeHours.map(
+                  (officeHour) => OfficeHourCard(
+                    day: officeHour.day,
+                    startTime: officeHour.startTime,
+                    endTime: officeHour.endTime,
+                    onEdit: isBusy
                         ? null
-                        : () async {
-                            final bloc = context.read<OfficeHoursBloc>();
-                            final DtoOfficeHour? officeHour =
-                                await showDialog<DtoOfficeHour>(
-                                  context: context,
-                                  builder: (e) => const AddOfficeHourDialog(),
-                                );
-                            if (officeHour != null) {
-                              bloc.add(AddOfficeHour(officeHour: officeHour));
-                            }
-                          },
-                    child: isBusy
-                        ? SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: color.onPrimary,
-                            ),
-                          )
-                        : const Text("+ Add office hour"),
+                        : () => _editOfficeHour(context, officeHour),
+                    onDelete: isBusy
+                        ? null
+                        : () => _deleteOfficeHour(context, officeHour),
                   ),
                 ),
-              ],
-            ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: isBusy
+                      ? null
+                      : () async {
+                          final bloc = context.read<OfficeHoursBloc>();
+                          final DtoOfficeHour? officeHour =
+                              await showDialog<DtoOfficeHour>(
+                                context: context,
+                                builder: (e) => const AddOfficeHourDialog(),
+                              );
+                          if (officeHour != null) {
+                            bloc.add(AddOfficeHour(officeHour: officeHour));
+                          }
+                        },
+                  icon: isBusy
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: color.onPrimary,
+                          ),
+                        )
+                      : const Icon(Icons.add),
+                  label: const Text("Add office hour"),
+                ),
+              ),
+            ],
           ),
         );
       },

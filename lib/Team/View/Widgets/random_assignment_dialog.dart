@@ -5,18 +5,28 @@ Future<int?> showRandomAssignmentDialog(
   BuildContext context, {
   required int minSize,
   required int maxSize,
+  bool redistributeAll = false,
 }) {
   return showDialog<int>(
     context: context,
-    builder: (_) => _RandomAssignmentForm(minSize: minSize, maxSize: maxSize),
+    builder: (_) => _RandomAssignmentForm(
+      minSize: minSize,
+      maxSize: maxSize,
+      redistributeAll: redistributeAll,
+    ),
   );
 }
 
 class _RandomAssignmentForm extends StatefulWidget {
   final int minSize;
   final int maxSize;
+  final bool redistributeAll;
 
-  const _RandomAssignmentForm({required this.minSize, required this.maxSize});
+  const _RandomAssignmentForm({
+    required this.minSize,
+    required this.maxSize,
+    required this.redistributeAll,
+  });
 
   @override
   State<_RandomAssignmentForm> createState() => _RandomAssignmentFormState();
@@ -43,21 +53,55 @@ class _RandomAssignmentFormState extends State<_RandomAssignmentForm> {
 
     return AlertDialog(
       scrollable: true,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceContainer,
       surfaceTintColor: Colors.transparent,
       title: Text(
-        "Assign remaining students",
-        style: theme.textTheme.titleLarge,
+        widget.redistributeAll ? "Redistribute teams?" : "Assign students",
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
       ),
       content: SizedBox(
         width: 390,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              "Only students who do not have a team will be assigned. "
-              "Existing teams will not be changed.",
-            ),
+            if (widget.redistributeAll) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: colors.onErrorContainer,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        "Existing teams will be replaced. This cannot be undone.",
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                "Teams with submissions cannot be redistributed.",
+                style: theme.textTheme.bodySmall,
+              ),
+            ] else
+              Text(
+                "Existing teams stay unchanged.",
+                style: theme.textTheme.bodySmall,
+              ),
 
             const SizedBox(height: 16),
 
@@ -82,13 +126,25 @@ class _RandomAssignmentFormState extends State<_RandomAssignmentForm> {
         ),
       ),
       actions: [
-        OutlinedButton(
+        TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text("Cancel"),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: widget.redistributeAll
+                ? colors.error
+                : colors.primary,
+            foregroundColor: widget.redistributeAll
+                ? colors.onError
+                : colors.onPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           onPressed: isValid ? () => Navigator.of(context).pop(teamSize) : null,
-          child: const Text("Assign"),
+          child: Text(widget.redistributeAll ? "Redistribute" : "Assign"),
         ),
       ],
     );

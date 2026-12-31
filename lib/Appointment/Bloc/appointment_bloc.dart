@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Helpers/api_error.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/models/dto_slots.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,6 +12,7 @@ class AppointmentBloc extends Bloc<AppointmentEvent, AppointmentState> {
   AppointmentBloc({required String uid, required enUserType userType})
     : super(const AppointmentState()) {
     on<LoadAppointments>((event, emit) async {
+      if (state.appointmentStatus == enStatus.loading) return;
       emit(state.copyWith(appointmentStatus: enStatus.loading));
       try {
         final List<DtoAppointment> fetchedAppointments =
@@ -27,7 +29,7 @@ class AppointmentBloc extends Bloc<AppointmentEvent, AppointmentState> {
         emit(
           state.copyWith(
             appointmentStatus: enStatus.failure,
-            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+            errorMessage: () => ApiError.messageFor(e),
           ),
         );
       }
@@ -52,7 +54,7 @@ class AppointmentBloc extends Bloc<AppointmentEvent, AppointmentState> {
         emit(
           state.copyWith(
             appointmentStatus: enStatus.failure,
-            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+            errorMessage: () => ApiError.messageFor(e),
           ),
         );
       }
@@ -87,7 +89,7 @@ class AppointmentBloc extends Bloc<AppointmentEvent, AppointmentState> {
         emit(
           state.copyWith(
             appointmentStatus: enStatus.failure,
-            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+            errorMessage: () => ApiError.messageFor(e),
           ),
         );
       }
@@ -111,7 +113,7 @@ class AppointmentBloc extends Bloc<AppointmentEvent, AppointmentState> {
         emit(
           state.copyWith(
             appointmentStatus: enStatus.failure,
-            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+            errorMessage: () => ApiError.messageFor(e),
           ),
         );
       }
@@ -135,7 +137,7 @@ class AppointmentBloc extends Bloc<AppointmentEvent, AppointmentState> {
         emit(
           state.copyWith(
             appointmentStatus: enStatus.failure,
-            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+            errorMessage: () => ApiError.messageFor(e),
           ),
         );
       }
@@ -153,7 +155,7 @@ class AppointmentBloc extends Bloc<AppointmentEvent, AppointmentState> {
         emit(
           state.copyWith(
             slotStatus: enStatus.failure,
-            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+            errorMessage: () => ApiError.messageFor(e),
           ),
         );
       }

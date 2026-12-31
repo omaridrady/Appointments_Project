@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/date_label.dart';
 
 import 'package:appointments_projects_app/models/dto_team_milestone.dart';
 import 'package:appointments_projects_app/models/dto_submission.dart';
@@ -29,26 +30,26 @@ class TeamMilestoneCard extends StatelessWidget {
   };
 
   String _formatDate(BuildContext context, DateTime date) {
-    final locale = MaterialLocalizations.of(context);
     final local = date.toLocal();
 
-    return "${locale.formatMediumDate(local)} · "
-        "${locale.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}";
+    return "${dateLabel(local, short: true)} · "
+        "${TimeOfDay.fromDateTime(local).format(context).toLowerCase()}";
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
 
     final (background, foreground) = switch (milestone.status) {
-      MilestoneStatus.done => (
+      MilestoneStatus.done =>
+        dark
+            ? (const Color(0xFF214B35), const Color(0xFFABE7BF))
+            : (const Color(0xFFE2F5EA), const Color(0xFF17683F)),
+      MilestoneStatus.current => (
         colors.primaryContainer,
         colors.onPrimaryContainer,
-      ),
-      MilestoneStatus.current => (
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
       ),
       MilestoneStatus.upcoming => (
         colors.surfaceContainerHighest,
@@ -76,12 +77,21 @@ class TeamMilestoneCard extends StatelessWidget {
                 Chip(
                   label: Text(statusLabel),
                   backgroundColor: background,
+                  side: BorderSide.none,
                   labelStyle: TextStyle(color: foreground),
                 ),
               ],
             ),
 
-            Text(milestone.description),
+            if (milestone.description.trim().isNotEmpty)
+              Text(
+                milestone.description,
+                style: isProfessor
+                    ? theme.textTheme.bodyMedium
+                    : theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+              ),
 
             const SizedBox(height: 8),
 
@@ -93,7 +103,7 @@ class TeamMilestoneCard extends StatelessWidget {
 
                 Expanded(
                   child: Text(
-                    _formatDate(context, milestone.deadLine),
+                    "Due ${_formatDate(context, milestone.deadLine)}",
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -105,9 +115,12 @@ class TeamMilestoneCard extends StatelessWidget {
             Text("Submissions", style: theme.textTheme.titleSmall),
 
             if (milestone.submissions.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text("No submissions yet"),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  "No submissions yet",
+                  style: theme.textTheme.bodySmall,
+                ),
               ),
 
             for (final submission in milestone.submissions)
@@ -124,7 +137,7 @@ class TeamMilestoneCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      _formatDate(context, submission.createdAt),
+                      "Submitted ${_formatDate(context, submission.createdAt)}",
                       style: theme.textTheme.bodySmall,
                     ),
 
@@ -178,7 +191,13 @@ class TeamMilestoneCard extends StatelessWidget {
             if (!isProfessor) ...[
               const SizedBox(height: 12),
 
-              OutlinedButton.icon(
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
                 onPressed: onSubmit,
                 icon: const Icon(Icons.upload_file),
                 label: const Text("Submit phase"),

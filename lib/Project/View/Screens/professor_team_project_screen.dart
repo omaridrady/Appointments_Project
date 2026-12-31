@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Project/Data/team_submission_repository.dart';
 import 'package:flutter/material.dart';
 
 import 'package:appointments_projects_app/models/dto_prof_team.dart';
@@ -7,11 +8,15 @@ import 'package:appointments_projects_app/Project/View/Widgets/team_project_over
 class ProfessorTeamProjectScreen extends StatelessWidget {
   final DtoProfTeam team;
   final DtoProject project;
+  final String? userId;
+  final TeamSubmissionRepository? submissionRepository;
 
   const ProfessorTeamProjectScreen({
     super.key,
     required this.team,
     required this.project,
+    this.userId,
+    this.submissionRepository,
   });
 
   @override
@@ -29,6 +34,10 @@ class ProfessorTeamProjectScreen extends StatelessWidget {
               teamName: team.name,
               memberCount: team.members.length,
               project: project,
+              teamId: team.id,
+              userId: userId,
+              isProfessor: true,
+              submissionRepository: submissionRepository,
             ),
           ],
         ),

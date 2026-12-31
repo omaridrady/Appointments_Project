@@ -96,7 +96,28 @@ class ReceivedInvitationsScreen extends StatelessWidget {
     }
 
     if (state.invitations.isEmpty) {
-      return const Center(child: Text("No pending invitations"));
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.mail_outline,
+              size: 36,
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              "No pending invitations",
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     final busy = state.actionStatus == enStatus.loading;

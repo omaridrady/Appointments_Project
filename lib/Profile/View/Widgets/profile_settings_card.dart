@@ -1,6 +1,7 @@
 import 'package:appointments_projects_app/Helpers/app_settings.dart';
 import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Profile/View/Widgets/profile_panel.dart';
 
 class ProfileSettingsCard extends StatefulWidget {
   final Future<void> Function()? onLogout;
@@ -42,15 +43,28 @@ class _ProfileSettingsCardState extends State<ProfileSettingsCard> {
           final color = Theme.of(dialogContext).colorScheme;
           return AlertDialog(
             backgroundColor: color.surfaceContainer,
-            title: const Text('Log out?'),
+            scrollable: true,
+            surfaceTintColor: Colors.transparent,
+            title: Text(
+              'Log out?',
+              style: Theme.of(
+                dialogContext,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
             content: const Text('Are you sure you want to log out?'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: const Text('Cancel'),
               ),
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: color.error),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: color.error,
+                  foregroundColor: color.onError,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 child: const Text('Log out'),
               ),
@@ -77,73 +91,67 @@ class _ProfileSettingsCardState extends State<ProfileSettingsCard> {
     return AnimatedBuilder(
       animation: _settings,
       builder: (context, _) {
-        return Container(
-          margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: color.surfaceContainer,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: Text(
-                  'Settings',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ProfilePanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text("Settings", style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.notifications_none_rounded,
+                      color: color.onSurfaceVariant,
+                    ),
+                    title: Text(
+                      "Notifications",
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    value: _settings.notificationsEnabled,
+                    onChanged: _saving
+                        ? null
+                        : (value) =>
+                              _save(_settings.setNotificationsEnabled, value),
                   ),
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                secondary: Icon(
-                  Icons.notifications_none_rounded,
-                  color: color.onSurfaceVariant,
-                ),
-                title: const Text('Notifications'),
-                value: _settings.notificationsEnabled,
-                onChanged: _saving
-                    ? null
-                    : (value) =>
-                          _save(_settings.setNotificationsEnabled, value),
-              ),
-              Divider(height: 1, color: color.outlineVariant),
-              SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                secondary: Icon(
-                  Icons.dark_mode_outlined,
-                  color: color.onSurfaceVariant,
-                ),
-                title: const Text('Dark mode'),
-                value: _settings.darkMode,
-                onChanged: _saving
-                    ? null
-                    : (value) => _save(_settings.setDarkMode, value),
-              ),
-              Divider(height: 1, color: color.outlineVariant),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                leading: Icon(Icons.logout_rounded, color: color.error),
-                title: Text(
-                  'Log out',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: color.error,
+                  Divider(
+                    height: 1,
+                    color: color.outlineVariant.withValues(alpha: 0.6),
                   ),
-                ),
-                trailing: _loggingOut
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.dark_mode_outlined,
+                      color: color.onSurfaceVariant,
+                    ),
+                    title: Text("Dark mode", style: theme.textTheme.bodyMedium),
+                    value: _settings.darkMode,
+                    onChanged: _saving
+                        ? null
+                        : (value) => _save(_settings.setDarkMode, value),
+                  ),
+                ],
+              ),
+            ),
+            Center(
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: color.error),
+                onPressed: widget.onLogout == null || _loggingOut
+                    ? null
+                    : _confirmLogout,
+                icon: _loggingOut
                     ? const SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(Icons.chevron_right, color: color.error),
-                enabled: widget.onLogout != null && !_loggingOut,
-                onTap: _confirmLogout,
+                    : const Icon(Icons.logout_rounded),
+                label: const Text("Log out"),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

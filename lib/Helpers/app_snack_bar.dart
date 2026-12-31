@@ -44,7 +44,7 @@ abstract final class AppSnackBar {
             borderRadius: BorderRadius.circular(16),
           ),
           showCloseIcon: false,
-          duration: const Duration(milliseconds: 1500),
+          duration: const Duration(seconds: 2),
           content: Row(
             children: [
               Icon(icon, color: foreground),

@@ -85,9 +85,10 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
     return Row(
       children: List.generate(days.length, (index) {
         final selected = day == index;
-        final shape = StadiumBorder(
+        final shape = RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: selected ? color.primary : const Color(0xFFDEE2E8),
+            color: selected ? color.primary : color.outlineVariant,
           ),
         );
 
@@ -147,9 +148,7 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
     final color = theme.colorScheme;
     final formatted = value == null
         ? "Select time"
-        : MaterialLocalizations.of(
-            context,
-          ).formatTimeOfDay(value, alwaysUse24HourFormat: false).toLowerCase();
+        : value.format(context).toLowerCase();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,7 +166,7 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
             foregroundColor: color.onSurface,
             minimumSize: const Size.fromHeight(48),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            side: const BorderSide(color: Color(0xFFB1B5BD)),
+            side: BorderSide(color: color.primary),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -224,10 +223,8 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
         widget.initialOfficeHour == null
             ? "Add office hour"
             : "Edit office hour",
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: color.onSurface,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w600,
         ),
       ),
       content: SizedBox(
@@ -282,10 +279,13 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text("Cancel"),
         ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
+        FilledButton(
+          style: FilledButton.styleFrom(
             minimumSize: const Size(100, 48),
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
           onPressed: _submit,
           child: Text(widget.initialOfficeHour == null ? "Add" : "Save"),

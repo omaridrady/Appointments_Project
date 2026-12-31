@@ -27,10 +27,12 @@ const _months = [
 String shortWeekday(DateTime date) =>
     _weekdays[date.weekday % 7].substring(0, 3);
 
-/// "Tuesday 22 December", or "Tue 22 Dec" when short.
+String shortMonth(DateTime date) => _months[date.month - 1].substring(0, 3);
+
+/// Formats the selected booking date.
 String dateLabel(DateTime date, {bool short = false}) {
   final month = _months[date.month - 1];
   return short
-      ? "${shortWeekday(date)} ${date.day} ${month.substring(0, 3)}"
-      : "${_weekdays[date.weekday % 7]} ${date.day} $month";
+      ? "${shortWeekday(date)}, ${date.day} ${shortMonth(date)}"
+      : "${_weekdays[date.weekday % 7]}, ${date.day} $month";
 }

@@ -25,10 +25,25 @@ class StudentCard extends StatelessWidget {
     final color = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
+    final initials = student.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
+
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
       color: color.surfaceContainer,
+      elevation: 2,
+      shadowColor: color.shadow.withValues(alpha: 0.16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: color.outlineVariant.withValues(alpha: 0.65)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -37,7 +52,7 @@ class StudentCard extends StatelessWidget {
                 CircleAvatar(
                   backgroundColor: color.primaryContainer,
                   foregroundColor: color.onPrimaryContainer,
-                  child: const Icon(Icons.person_outline),
+                  child: Text(initials.isEmpty ? "?" : initials),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(student.name, style: text.titleMedium)),
@@ -46,7 +61,10 @@ class StudentCard extends StatelessWidget {
 
             if (message != null && message!.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(message!, style: text.bodyMedium),
+              Text(
+                message!,
+                style: text.bodySmall?.copyWith(color: color.onSurfaceVariant),
+              ),
             ],
 
             const SizedBox(height: 12),
@@ -67,7 +85,13 @@ class StudentCard extends StatelessWidget {
 
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                   onPressed: invitationSent || invitationBusy || isInviting
                       ? null
                       : onInvite,

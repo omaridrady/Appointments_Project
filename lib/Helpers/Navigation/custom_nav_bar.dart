@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 class CustomNavBar extends StatelessWidget {
   final int selectedIndex;
+  final bool showTeamAndProject;
   final ValueChanged<int> onTapChange;
 
   const CustomNavBar({
     super.key,
     required this.selectedIndex,
+    this.showTeamAndProject = true,
     required this.onTapChange,
   });
 
@@ -21,6 +23,9 @@ class CustomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
+    final items = showTeamAndProject
+        ? _navItems
+        : [_navItems[0], _navItems[1], _navItems[4]];
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -34,7 +39,7 @@ class CustomNavBar extends StatelessWidget {
           padding: const EdgeInsets.all(8.0),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(_navItems.length, (index) {
+            children: List.generate(items.length, (index) {
               final bool isSelected = selectedIndex == index;
 
               return Column(
@@ -43,14 +48,14 @@ class CustomNavBar extends StatelessWidget {
                   IconButton(
                     onPressed: () => onTapChange(index),
                     icon: Icon(
-                      _navItems[index].icon,
+                      items[index].icon,
                       color: isSelected
                           ? color.primary
                           : color.onSurfaceVariant,
                     ),
                   ),
                   Text(
-                    _navItems[index].title,
+                    items[index].title,
                     style: TextStyle(
                       fontSize: 11,
                       color: isSelected

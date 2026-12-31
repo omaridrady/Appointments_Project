@@ -8,9 +8,17 @@ class SelectProfessorCourse extends ProfessorTeamEvent {
   SelectProfessorCourse({required this.courseId});
 }
 
-class AssignRemainingStudents extends ProfessorTeamEvent {
+abstract class TeamAssignmentEvent extends ProfessorTeamEvent {
   final int courseId;
   final int teamSize;
 
-  AssignRemainingStudents({required this.courseId, required this.teamSize});
+  TeamAssignmentEvent({required this.courseId, required this.teamSize});
+}
+
+class AssignRemainingStudents extends TeamAssignmentEvent {
+  AssignRemainingStudents({required super.courseId, required super.teamSize});
+}
+
+class RedistributeAllStudents extends TeamAssignmentEvent {
+  RedistributeAllStudents({required super.courseId, required super.teamSize});
 }

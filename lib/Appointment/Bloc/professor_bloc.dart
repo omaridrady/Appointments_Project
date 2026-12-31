@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Helpers/api_error.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/professor_event.dart';
@@ -18,7 +19,7 @@ class ProfessorBloc extends Bloc<ProfessorEvent, ProfessorState> {
         emit(
           state.copyWith(
             status: enStatus.failure,
-            errorMessage: () => e.toString().replaceFirst("Exception: ", ""),
+            errorMessage: () => ApiError.messageFor(e),
           ),
         );
       }

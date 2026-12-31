@@ -25,7 +25,7 @@ class AppointmentSlotCard extends StatelessWidget {
         ? color.primary
         : canSelect
         ? color.surfaceContainer
-        : const Color(0xFFEBEFF5);
+        : color.surfaceContainerHighest;
 
     final foreground = selected
         ? color.onPrimary
@@ -40,7 +40,7 @@ class AppointmentSlotCard extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
       side: canSelect && !selected
-          ? const BorderSide(color: Color(0xFFB1B5BD))
+          ? BorderSide(color: color.outlineVariant)
           : BorderSide.none,
     );
 

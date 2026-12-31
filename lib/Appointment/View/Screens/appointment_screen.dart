@@ -30,6 +30,7 @@ class AppointmentScreen extends StatefulWidget {
 
 class _AppointmentScreenState extends State<AppointmentScreen> {
   late AppointmentFilter selectedFilter;
+  ({int id, enAppointmentStatus status})? _pendingAction;
 
   @override
   void initState() {
@@ -114,25 +115,38 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text("Keep appointment"),
+              child: const Text("Keep"),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: color.error,
                 foregroundColor: color.onError,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
               ),
               // The professor must write a reason; the student doesn't.
               onPressed: isProfessor && reason.isEmpty
                   ? null
                   : () => Navigator.pop(dialogContext, true),
-              child: const Text("Cancel appointment"),
+              child: const Text("Cancel booking"),
             ),
           ],
         ),
       ),
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true ||
+        !mounted ||
+        bloc.state.appointmentStatus == enStatus.loading) {
+      return;
+    }
+
+    _pendingAction = (
+      id: appointment.id,
+      status: enAppointmentStatus.cancelled,
+    );
 
     bloc.add(
       CancelAppointment(
@@ -167,6 +181,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: isAttended ? color.primary : color.error,
               foregroundColor: isAttended ? color.onPrimary : color.onError,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(isAttended ? "Attended" : "No-show"),
@@ -175,7 +190,13 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       ),
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true ||
+        !mounted ||
+        bloc.state.appointmentStatus == enStatus.loading) {
+      return;
+    }
+
+    _pendingAction = (id: appointment.id, status: status);
 
     bloc.add(
       isAttended
@@ -301,84 +322,136 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Appointment filters
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final filters = AppointmentFilter.values
+                      .where(
+                        (filter) =>
+                            filter != AppointmentFilter.today ||
+                            widget.userType == enUserType.professor,
+                      )
+                      .toList();
 
-                children: AppointmentFilter.values
-                    .where(
-                      (filter) =>
-                          filter != AppointmentFilter.today ||
-                          widget.userType == enUserType.professor,
-                    )
-                    .map((filter) {
-                      final isSelected = selectedFilter == filter;
+                  const gap = 8.0;
+                  final minWidth = MediaQuery.textScalerOf(context).scale(76);
 
+                  final columns =
+                      constraints.maxWidth >=
+                          filters.length * minWidth + (filters.length - 1) * gap
+                      ? filters.length
+                      : filters.length == 4 &&
+                            constraints.maxWidth >= 2 * minWidth + gap
+                      ? 2
+                      : 1;
+
+                  final width =
+                      (constraints.maxWidth - gap * (columns - 1)) / columns;
+
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: 6,
+                    children: filters.map((filter) {
+                      final selected = selectedFilter == filter;
+                      final dark =
+                          Theme.of(context).brightness == Brightness.dark;
+
+                      final (
+                        selectedBackground,
+                        selectedForeground,
+                      ) = switch (filter) {
+                        AppointmentFilter.past =>
+                          dark
+                              ? (
+                                  const Color(0xFF42320F),
+                                  const Color(0xFFFAD77E),
+                                )
+                              : (
+                                  const Color(0xFFFFF0C2),
+                                  const Color(0xFF805400),
+                                ),
+                        AppointmentFilter.cancelled => (
+                          color.errorContainer,
+                          color.onErrorContainer,
+                        ),
+                        _ => (color.primaryContainer, color.onPrimaryContainer),
+                      };
                       final label =
                           filter.name[0].toUpperCase() +
                           filter.name.substring(1);
 
-                      final selectedBackground = switch (filter) {
-                        AppointmentFilter.today => color.primaryContainer,
-                        AppointmentFilter.upcoming => color.primaryContainer,
-                        AppointmentFilter.past => const Color(0xFFFFF0C2),
-                        AppointmentFilter.cancelled => const Color(0xFFFDE3E3),
-                      };
-
-                      final selectedForeground = switch (filter) {
-                        AppointmentFilter.today => color.onPrimaryContainer,
-                        AppointmentFilter.upcoming => color.onPrimaryContainer,
-                        AppointmentFilter.past => const Color(0xFF926000),
-                        AppointmentFilter.cancelled => const Color(0xFFB42318),
-                      };
-
-                      return ChoiceChip(
-                        label: Text(label),
-                        selected: isSelected,
-                        selectedColor: selectedBackground,
-                        backgroundColor: color.surfaceContainerHighest,
-                        labelStyle: TextStyle(
-                          color: isSelected
-                              ? selectedForeground
-                              : color.onSurfaceVariant,
+                      return SizedBox(
+                        width: width,
+                        child: ChoiceChip(
+                          label: Center(child: Text(label)),
+                          selected: selected,
+                          showCheckmark: false,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          labelPadding: EdgeInsets.zero,
+                          selectedColor: selectedBackground,
+                          backgroundColor: color.surfaceContainerHighest,
+                          labelStyle: TextStyle(
+                            color: selected
+                                ? selectedForeground
+                                : color.onSurfaceVariant,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          onSelected: (_) {
+                            setState(() => selectedFilter = filter);
+                          },
                         ),
-                        checkmarkColor: selectedForeground,
-                        side: BorderSide.none,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        onSelected: (selected) {
-                          setState(() {
-                            selectedFilter = filter;
-                          });
-                        },
                       );
-                    })
-                    .toList(),
+                    }).toList(),
+                  );
+                },
               ),
             ),
 
             // Appointments list
             Expanded(
               child: BlocConsumer<AppointmentBloc, AppointmentState>(
-                // A failure while the list is already shown (e.g. a reload
-                // failed) shows a snack bar and keeps the list.
-                // Only while this screen is on top: the booking screen shares
-                // this bloc and shows its own errors.
                 listenWhen: (previous, current) =>
                     previous.appointmentStatus != current.appointmentStatus &&
-                    current.appointmentStatus == enStatus.failure &&
-                    current.appointments.isNotEmpty &&
-                    (ModalRoute.of(context)?.isCurrent ?? true),
+                    (current.appointmentStatus == enStatus.success ||
+                        current.appointmentStatus == enStatus.failure),
 
                 listener: (context, state) {
-                  AppSnackBar.error(
-                    context,
-                    state.errorMessage ?? "Something went wrong",
-                  );
+                  final action = _pendingAction;
+                  _pendingAction = null;
+
+                  if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+
+                  if (state.appointmentStatus == enStatus.failure) {
+                    if (state.appointments.isNotEmpty || action != null) {
+                      AppSnackBar.error(
+                        context,
+                        state.errorMessage ?? "Something went wrong",
+                      );
+                    }
+                  } else if (action != null &&
+                      state.appointments.any(
+                        (item) =>
+                            item.id == action.id &&
+                            item.status == action.status,
+                      )) {
+                    final message = switch (action.status) {
+                      enAppointmentStatus.cancelled =>
+                        "Appointment cancelled successfully",
+                      enAppointmentStatus.attended => "Marked as attended",
+                      enAppointmentStatus.noShow => "Marked as no-show",
+                      enAppointmentStatus.booked =>
+                        "Appointment booked successfully",
+                    };
+
+                    AppSnackBar.success(context, message);
+                  }
                 },
 
                 builder: (context, state) {
@@ -426,10 +499,30 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
 
                   if (visibleAppointments.isEmpty) {
                     return Center(
-                      child: Text(
-                        selectedFilter == AppointmentFilter.today
-                            ? "No appointments today"
-                            : "No appointments",
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.event_busy_outlined,
+                            size: 48,
+                            color: color.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            switch (selectedFilter) {
+                              AppointmentFilter.today =>
+                                "No appointments today",
+                              AppointmentFilter.upcoming =>
+                                "No upcoming appointments",
+                              AppointmentFilter.past => "No past appointments",
+                              AppointmentFilter.cancelled =>
+                                "No cancelled appointments",
+                            },
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: color.onSurfaceVariant),
+                          ),
+                        ],
                       ),
                     );
                   }

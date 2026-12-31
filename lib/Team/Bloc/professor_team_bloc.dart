@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Team/Data/team_redistribution_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:appointments_projects_app/Helpers/en_status.dart';
@@ -9,7 +10,10 @@ import 'package:appointments_projects_app/Team/Bloc/professor_team_state.dart';
 import 'package:appointments_projects_app/models/dto_prof_team.dart';
 
 class ProfessorTeamBloc extends Bloc<ProfessorTeamEvent, ProfessorTeamState> {
-  ProfessorTeamBloc({required String uid}) : super(const ProfessorTeamState()) {
+  ProfessorTeamBloc({
+    required String uid,
+    TeamRedistributionRepository? redistributionRepository,
+  }) : super(const ProfessorTeamState()) {
     on<LoadProfessorCourses>((event, emit) async {
       if (state.isBusy) return;
 
@@ -85,7 +89,7 @@ class ProfessorTeamBloc extends Bloc<ProfessorTeamEvent, ProfessorTeamState> {
       }
     });
 
-    on<AssignRemainingStudents>((event, emit) async {
+    on<TeamAssignmentEvent>((event, emit) async {
       final project = state.project;
 
       if (!state.canAssign ||
@@ -116,11 +120,25 @@ class ProfessorTeamBloc extends Bloc<ProfessorTeamEvent, ProfessorTeamState> {
       );
 
       try {
-        final teams = await TeamService.assignRandomTeams(
-          event.courseId,
-          uid,
-          event.teamSize,
-        );
+        final List<DtoProfTeam> teams;
+
+        if (event is RedistributeAllStudents) {
+          if (redistributionRepository == null) {
+            throw Exception("Redistribution is not available yet");
+          }
+
+          teams = await redistributionRepository.redistributeAll(
+            courseId: event.courseId,
+            profId: uid,
+            teamSize: event.teamSize,
+          );
+        } else {
+          teams = await TeamService.assignRandomTeams(
+            event.courseId,
+            uid,
+            event.teamSize,
+          );
+        }
 
         emit(
           state.copyWith(

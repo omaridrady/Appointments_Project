@@ -31,13 +31,19 @@ class _CommentFormState extends State<_CommentForm> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final editing = widget.existingComment?.trim().isNotEmpty ?? false;
 
     return AlertDialog(
       scrollable: true,
-      backgroundColor: theme.colorScheme.surface,
+      backgroundColor: theme.colorScheme.surfaceContainer,
       surfaceTintColor: Colors.transparent,
 
-      title: Text("Professor comment", style: theme.textTheme.titleLarge),
+      title: Text(
+        editing ? "Edit comment" : "Add comment",
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
 
       content: SizedBox(
         width: 390,
@@ -46,7 +52,8 @@ class _CommentFormState extends State<_CommentForm> {
           minLines: 3,
           maxLines: 6,
           decoration: const InputDecoration(
-            hintText: "Write your feedback...",
+            labelText: "Feedback",
+            alignLabelWithHint: true,
             border: OutlineInputBorder(),
           ),
           onChanged: (value) {
@@ -56,7 +63,7 @@ class _CommentFormState extends State<_CommentForm> {
       ),
 
       actions: [
-        OutlinedButton(
+        TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text("Cancel"),
         ),
@@ -65,7 +72,7 @@ class _CommentFormState extends State<_CommentForm> {
           onPressed: comment.trim().isEmpty
               ? null
               : () => Navigator.of(context).pop(comment.trim()),
-          child: const Text("Send"),
+          child: Text(editing ? "Save" : "Send"),
         ),
       ],
     );

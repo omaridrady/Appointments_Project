@@ -23,6 +23,30 @@ class SlotsContainer extends StatelessWidget {
     required this.onSlotSelected,
   });
 
+  String _slotRanges(BuildContext context, List<DtoSlots> slots) {
+    String format(DateTime time) =>
+        TimeOfDay.fromDateTime(time).format(context);
+
+    final ranges = <String>[];
+    var start = slots.first.startTime;
+    var end = slots.first.endTime;
+
+    for (final slot in slots.skip(1)) {
+      if (slot.startTime.isAfter(end)) {
+        ranges.add("${format(start)} – ${format(end)}");
+        start = slot.startTime;
+      }
+
+      if (slot.endTime.isAfter(end)) {
+        end = slot.endTime;
+      }
+    }
+
+    ranges.add("${format(start)} – ${format(end)}");
+
+    return ranges.join(" · ");
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
@@ -36,9 +60,13 @@ class SlotsContainer extends StatelessWidget {
             state.slotStatus == enStatus.loading;
         final failed = state.slotStatus == enStatus.failure;
 
-        final slots = state.slots
-            .where((slot) => DateUtils.isSameDay(slot.startTime, selectedDate))
-            .toList();
+        final slots =
+            state.slots
+                .where(
+                  (slot) => DateUtils.isSameDay(slot.startTime, selectedDate),
+                )
+                .toList()
+              ..sort((a, b) => a.startTime.compareTo(b.startTime));
 
         final availableCount = slots
             .where((slot) => slot.status == enSlotStatus.available)
@@ -56,9 +84,9 @@ class SlotsContainer extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (!slotsLoading && !failed)
+                if (!slotsLoading && !failed && slots.isNotEmpty)
                   Text(
-                    "${slots.length} slots · $availableCount free",
+                    "$availableCount available",
                     style: text.bodySmall?.copyWith(
                       color: color.onSurfaceVariant,
                       fontSize: 11,
@@ -66,6 +94,11 @@ class SlotsContainer extends StatelessWidget {
                   ),
               ],
             ),
+            if (!slotsLoading && !failed && slots.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(_slotRanges(context, slots), style: text.bodySmall),
+            ],
+
             const SizedBox(height: 12),
 
             // Slots of the picked day are still loading
@@ -99,9 +132,24 @@ class SlotsContainer extends StatelessWidget {
                 ),
               )
             else if (slots.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: Text("No slots on this day")),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.event_busy_outlined,
+                      size: 32,
+                      color: color.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      "No slots on this day",
+                      style: text.bodyMedium?.copyWith(
+                        color: color.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               )
             else
               LayoutBuilder(

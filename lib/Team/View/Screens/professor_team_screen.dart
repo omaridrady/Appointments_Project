@@ -1,3 +1,5 @@
+import 'package:appointments_projects_app/Team/Data/team_redistribution_repository.dart';
+import 'package:appointments_projects_app/Project/Data/team_submission_repository.dart';
 import 'package:appointments_projects_app/Project/View/Screens/professor_team_project_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,14 +15,23 @@ import 'package:appointments_projects_app/Team/View/Widgets/random_assignment_di
 
 class ProfessorTeamScreen extends StatelessWidget {
   final String userId;
+  final TeamSubmissionRepository? submissionRepository;
+  final TeamRedistributionRepository? redistributionRepository;
 
-  const ProfessorTeamScreen({super.key, required this.userId});
+  const ProfessorTeamScreen({
+    super.key,
+    required this.userId,
+    this.submissionRepository,
+    this.redistributionRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          ProfessorTeamBloc(uid: userId)..add(LoadProfessorCourses()),
+      create: (_) => ProfessorTeamBloc(
+        uid: userId,
+        redistributionRepository: redistributionRepository,
+      )..add(LoadProfessorCourses()),
       child: Scaffold(
         appBar: AppBar(title: const Text("Teams")),
         body: SafeArea(
@@ -45,6 +56,32 @@ class ProfessorTeamScreen extends StatelessWidget {
             builder: (context, state) {
               final bloc = context.read<ProfessorTeamBloc>();
               final theme = Theme.of(context);
+              final colors = theme.colorScheme;
+              final shape = RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              );
+
+              Widget empty(String label, IconData icon) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 36,
+                      color: colors.onSurfaceVariant.withValues(alpha: 0.65),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 14,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              );
 
               if (state.coursesStatus == enStatus.initial ||
                   state.coursesStatus == enStatus.loading) {
@@ -76,16 +113,13 @@ class ProfessorTeamScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 16),
                 children: [
-                  Text(
-                    "Choose your course to manage its teams.",
-                    style: theme.textTheme.bodySmall,
-                  ),
-
-                  const SizedBox(height: 8),
-
                   ProfessorCourseCard(
                     courses: state.courses,
                     selectedCourseId: course?.courseId,
+                    collapseSelected: true,
+                    selectedSubtitle: project == null
+                        ? null
+                        : "${project.minStudentNumber}–${project.maxStudentNumber} members per team",
                     onCourseSelected: state.isBusy
                         ? null
                         : (id) {
@@ -123,69 +157,74 @@ class ProfessorTeamScreen extends StatelessWidget {
                         ),
                       )
                     else if (project == null)
-                      const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(
-                            "No project has been defined for this course.",
-                          ),
-                        ),
-                      )
+                      empty("No project yet", Icons.folder_open_outlined)
                     else ...[
-                      Card(
-                        color: theme.colorScheme.surfaceContainer,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                "Team size",
-                                style: theme.textTheme.titleMedium,
-                              ),
-
-                              const SizedBox(height: 6),
-
-                              Text(
-                                "${project.minStudentNumber}–"
-                                "${project.maxStudentNumber} students per team",
-                                style: theme.textTheme.bodySmall,
-                              ),
-
-                              const SizedBox(height: 12),
-
-                              OutlinedButton.icon(
-                                icon: const Icon(Icons.shuffle),
-                                label: const Text("Assign remaining students"),
-                                onPressed: state.canAssign
-                                    ? () async {
-                                        final size =
-                                            await showRandomAssignmentDialog(
-                                              context,
-                                              minSize: project.minStudentNumber,
-                                              maxSize: project.maxStudentNumber,
-                                            );
-
-                                        if (size == null || !context.mounted) {
-                                          return;
-                                        }
-
-                                        bloc.add(
-                                          AssignRemainingStudents(
-                                            courseId: course.courseId,
-                                            teamSize: size,
-                                          ),
-                                        );
-                                      }
-                                    : null,
-                              ),
-
-                              if (state.assignmentStatus == enStatus.loading)
-                                const LinearProgressIndicator(),
-                            ],
-                          ),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          shape: shape,
                         ),
+                        icon: const Icon(Icons.shuffle),
+                        label: const Text("Assign remaining students"),
+                        onPressed: state.canAssign
+                            ? () async {
+                                final size = await showRandomAssignmentDialog(
+                                  context,
+                                  minSize: project.minStudentNumber,
+                                  maxSize: project.maxStudentNumber,
+                                );
+
+                                if (size == null || !context.mounted) {
+                                  return;
+                                }
+
+                                bloc.add(
+                                  AssignRemainingStudents(
+                                    courseId: course.courseId,
+                                    teamSize: size,
+                                  ),
+                                );
+                              }
+                            : null,
                       ),
+
+                      if (redistributionRepository != null) ...[
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            shape: shape,
+                            foregroundColor: colors.error,
+                            side: BorderSide(color: colors.error),
+                          ),
+                          icon: const Icon(Icons.groups_outlined),
+                          label: const Text("Redistribute all students"),
+                          onPressed: state.canAssign
+                              ? () async {
+                                  final size = await showRandomAssignmentDialog(
+                                    context,
+                                    minSize: project.minStudentNumber,
+                                    maxSize: project.maxStudentNumber,
+                                    redistributeAll: true,
+                                  );
+
+                                  if (size == null || !context.mounted) {
+                                    return;
+                                  }
+
+                                  bloc.add(
+                                    RedistributeAllStudents(
+                                      courseId: course.courseId,
+                                      teamSize: size,
+                                    ),
+                                  );
+                                }
+                              : null,
+                        ),
+                      ],
+
+                      if (state.assignmentStatus == enStatus.loading)
+                        const LinearProgressIndicator(),
 
                       const SizedBox(height: 16),
 
@@ -199,10 +238,11 @@ class ProfessorTeamScreen extends StatelessWidget {
                                 style: theme.textTheme.titleMedium,
                               ),
                             ),
-                            Text(
-                              "${state.teams.length} teams",
-                              style: theme.textTheme.bodySmall,
-                            ),
+                            if (state.teams.isNotEmpty)
+                              Text(
+                                "${state.teams.length} ${state.teams.length == 1 ? 'team' : 'teams'}",
+                                style: theme.textTheme.bodySmall,
+                              ),
                           ],
                         ),
                       ),
@@ -210,16 +250,13 @@ class ProfessorTeamScreen extends StatelessWidget {
                       const SizedBox(height: 8),
 
                       if (state.teams.isEmpty)
-                        const Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Text("No teams yet"),
-                          ),
-                        ),
+                        empty("No teams yet", Icons.groups_outlined),
 
                       for (final team in state.teams)
                         ProfessorTeamCard(
                           team: team,
+                          minSize: project.minStudentNumber,
+                          maxSize: project.maxStudentNumber,
                           onOpen: state.isBusy
                               ? null
                               : () {
@@ -229,6 +266,9 @@ class ProfessorTeamScreen extends StatelessWidget {
                                           ProfessorTeamProjectScreen(
                                             team: team,
                                             project: project,
+                                            userId: userId,
+                                            submissionRepository:
+                                                submissionRepository,
                                           ),
                                     ),
                                   );

@@ -1,6 +1,6 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/app_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/appointment_bloc.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/professor_bloc.dart';
@@ -23,6 +23,7 @@ class ProfessorSearchContainer extends StatefulWidget {
 
 class _ProfessorSearchContainerState extends State<ProfessorSearchContainer> {
   String searchQuery = "";
+  final _searchController = TextEditingController();
 
   // Waits until the user stops typing for a moment before calling the API,
   // so typing "ahmad" sends 1 request instead of 5.
@@ -44,6 +45,7 @@ class _ProfessorSearchContainerState extends State<ProfessorSearchContainer> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     _debounce?.cancel();
     super.dispose();
   }
@@ -56,21 +58,12 @@ class _ProfessorSearchContainerState extends State<ProfessorSearchContainer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-
-        TextField(
+        AppSearchField(
+          controller: _searchController,
+          hintText: "Search professors",
+          autofocus: true,
           onChanged: _onSearchChanged,
-          decoration: InputDecoration(
-            hintText: "Search by professor name",
-            prefixIcon: const Icon(Icons.search),
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
         ),
-
         const SizedBox(height: 16),
 
         Expanded(
@@ -80,9 +73,7 @@ class _ProfessorSearchContainerState extends State<ProfessorSearchContainer> {
 
               // Nothing typed yet (or the text was cleared)
               if (name.isEmpty) {
-                return const Center(
-                  child: Text("Type a professor's name to search"),
-                );
+                return const SizedBox.shrink();
               }
 
               // Error state

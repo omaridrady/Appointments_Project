@@ -1,3 +1,4 @@
+import 'package:appointments_projects_app/Project/Data/team_submission_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -10,8 +11,13 @@ import 'package:appointments_projects_app/Team/View/Widgets/course_card.dart';
 
 class StudentProjectScreen extends StatelessWidget {
   final String userId;
+  final TeamSubmissionRepository? submissionRepository;
 
-  const StudentProjectScreen({super.key, required this.userId});
+  const StudentProjectScreen({
+    super.key,
+    required this.userId,
+    this.submissionRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -81,16 +87,12 @@ class StudentProjectScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
-        Text(
-          "Choose your course to view its project phases.",
-          style: theme.textTheme.bodySmall,
-        ),
-
-        const SizedBox(height: 8),
-
         CourseCard(
           courses: state.projects,
           selectedProjectId: selected?.projectId,
+          teamLayout: true,
+          collapseSelected: true,
+          showTeamSizeInSelected: false,
           onCourseSelected: state.isBusy
               ? null
               : (item) {
@@ -102,14 +104,26 @@ class StudentProjectScreen extends StatelessWidget {
           const SizedBox(height: 12),
 
           if (selected.teamId == null)
-            Card(
-              color: theme.colorScheme.surfaceContainer,
-              child: const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  "Join or create a team in the Team tab "
-                  "to view your team project.",
-                ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 12),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.groups_outlined,
+                    size: 36,
+                    color: theme.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.65,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text("No team yet", style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Join or create a team in the Team tab.",
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
               ),
             )
           else if (state.projectStatus == enStatus.loading)
@@ -137,10 +151,14 @@ class StudentProjectScreen extends StatelessWidget {
           else if (team != null && project != null)
             TeamProjectOverview(
               heading: "My team",
+              compactHeader: true,
               teamName: team.name,
               profName: team.profName,
               memberCount: team.members.length,
               project: project,
+              teamId: team.id,
+              userId: userId,
+              submissionRepository: submissionRepository,
             ),
         ],
       ],

@@ -41,8 +41,9 @@ class BookAppointmentButton extends StatelessWidget {
           id: 0,
           startTime: slot.startTime,
           endTime: slot.endTime,
-          reason: details.purpose.label,
-          note: details.note,
+          reason: details.note == null
+              ? details.purpose.label
+              : "${details.purpose.label}: ${details.note}",
           status: enAppointmentStatus.booked,
           profId: professor.id,
           profName: professor.name,

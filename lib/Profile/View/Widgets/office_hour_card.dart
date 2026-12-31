@@ -30,12 +30,7 @@ class OfficeHourCard extends StatelessWidget {
       return value;
     }
 
-    return MaterialLocalizations.of(context)
-        .formatTimeOfDay(
-          TimeOfDay(hour: hour, minute: minute),
-          alwaysUse24HourFormat: false,
-        )
-        .toLowerCase();
+    return TimeOfDay(hour: hour, minute: minute).format(context).toLowerCase();
   }
 
   @override
@@ -47,7 +42,7 @@ class OfficeHourCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           color: color.surface,
         ),
         child: Padding(
@@ -80,7 +75,7 @@ class OfficeHourCard extends StatelessWidget {
                   children: [
                     Text(
                       "${_formatTime(context, startTime)} – ${_formatTime(context, endTime)}",
-                      style: text.bodyMedium?.copyWith(fontSize: 14),
+                      style: text.bodyMedium,
                     ),
                   ],
                 ),
@@ -93,7 +88,7 @@ class OfficeHourCard extends StatelessWidget {
                   size: 21,
                   color: onEdit == null
                       ? color.onSurfaceVariant.withValues(alpha: 0.4)
-                      : color.onPrimaryContainer,
+                      : color.primary,
                 ),
               ),
               IconButton(

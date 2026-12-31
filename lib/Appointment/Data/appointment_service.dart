@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:appointments_projects_app/Helpers/api_error.dart';
 
 import 'package:appointments_projects_app/Helpers/api_config.dart';
 import 'package:appointments_projects_app/models/dto_appointment.dart';
@@ -11,40 +12,45 @@ class AppointmentService {
     String visitorId,
     String profId,
   ) async {
-    final response = await http.post(
-      Uri.parse(
-        "${ApiConfig.baseUrl}/Appointments/prof/$profId/visitor/$visitorId",
-      ),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(appointment.toJson()),
-    );
+    final response = await http
+        .post(
+          Uri.parse(
+            "${ApiConfig.baseUrl}/Appointments/prof/$profId/visitor/$visitorId",
+          ),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(appointment.toJson()),
+        )
+        .timeout(ApiConfig.requestTimeout);
     if (response.statusCode == 200) {
       return DtoAppointment.fromJson(jsonDecode(response.body));
     }
-    throw Exception(response.body);
+    throw ApiError.fromResponse(
+      response,
+      conflictMessage: "Could not book this slot. Choose another time.",
+    );
   }
 
   static Future<List<DtoAppointment>> getAppointments(String uid) async {
-    final response = await http.get(
-      Uri.parse("${ApiConfig.baseUrl}/Appointments/visitor/$uid"),
-    );
+    final response = await http
+        .get(Uri.parse("${ApiConfig.baseUrl}/Appointments/visitor/$uid"))
+        .timeout(ApiConfig.requestTimeout);
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
       return data.map((json) => DtoAppointment.fromJson(json)).toList();
     } else {
-      throw Exception(response.body);
+      throw ApiError.fromResponse(response);
     }
   }
 
   static Future<List<DtoAppointment>> getProfAppointments(String profId) async {
-    final response = await http.get(
-      Uri.parse("${ApiConfig.baseUrl}/Appointments/prof/$profId"),
-    );
+    final response = await http
+        .get(Uri.parse("${ApiConfig.baseUrl}/Appointments/prof/$profId"))
+        .timeout(ApiConfig.requestTimeout);
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
       return data.map((json) => DtoAppointment.fromJson(json)).toList();
     }
-    throw Exception(response.body);
+    throw ApiError.fromResponse(response);
   }
 
   static Future<List<DtoSlots>> getAppointmentSlots(
@@ -53,48 +59,52 @@ class AppointmentService {
   ) async {
     final day =
         "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
-    final response = await http.get(
-      Uri.parse("${ApiConfig.baseUrl}/Appointments/prof/$profId/date/$day"),
-    );
+    final response = await http
+        .get(
+          Uri.parse("${ApiConfig.baseUrl}/Appointments/prof/$profId/date/$day"),
+        )
+        .timeout(ApiConfig.requestTimeout);
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
       return data.map((json) => DtoSlots.fromJson(json, date)).toList();
     }
-    throw Exception(response.body);
+    throw ApiError.fromResponse(response);
   }
 
   static Future<DtoAppointment> cancelAppointment(
     int id,
     String? cancellationReason,
   ) async {
-    final response = await http.patch(
-      Uri.parse("${ApiConfig.baseUrl}/Appointments/cancel/$id"),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(cancellationReason),
-    );
+    final response = await http
+        .patch(
+          Uri.parse("${ApiConfig.baseUrl}/Appointments/cancel/$id"),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(cancellationReason),
+        )
+        .timeout(ApiConfig.requestTimeout);
     if (response.statusCode == 200) {
       return DtoAppointment.fromJson(jsonDecode(response.body));
     }
-    throw Exception(response.body);
+    throw ApiError.fromResponse(response);
   }
 
   static Future<DtoAppointment> attendedAppointment(int id) async {
-    final response = await http.patch(
-      Uri.parse("${ApiConfig.baseUrl}/Appointments/attended/$id"),
-    );
+    final response = await http
+        .patch(Uri.parse("${ApiConfig.baseUrl}/Appointments/attended/$id"))
+        .timeout(ApiConfig.requestTimeout);
     if (response.statusCode == 200) {
       return DtoAppointment.fromJson(jsonDecode(response.body));
     }
-    throw Exception(response.body);
+    throw ApiError.fromResponse(response);
   }
 
   static Future<DtoAppointment> noShowAppointment(int id) async {
-    final response = await http.patch(
-      Uri.parse("${ApiConfig.baseUrl}/Appointments/noShow/$id"),
-    );
+    final response = await http
+        .patch(Uri.parse("${ApiConfig.baseUrl}/Appointments/noShow/$id"))
+        .timeout(ApiConfig.requestTimeout);
     if (response.statusCode == 200) {
       return DtoAppointment.fromJson(jsonDecode(response.body));
     }
-    throw Exception(response.body);
+    throw ApiError.fromResponse(response);
   }
 }

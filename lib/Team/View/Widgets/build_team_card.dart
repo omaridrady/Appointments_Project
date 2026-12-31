@@ -31,173 +31,178 @@ class BuildTeamCard extends StatelessWidget {
     this.onCreateTeam,
   });
 
-  Widget _actionTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    VoidCallback? onTap,
-  }) {
-    final color = Theme.of(context).colorScheme;
-    final enabled = onTap != null;
-
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      enabled: enabled,
-      onTap: onTap,
-      leading: CircleAvatar(
-        backgroundColor: enabled
-            ? color.primaryContainer
-            : color.surfaceContainerHighest,
-        foregroundColor: enabled
-            ? color.onPrimaryContainer
-            : color.onSurface.withValues(alpha: 0.38),
-        child: Icon(icon),
-      ),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final project = selectedProject;
+    final request = teamRequest;
+
+    if (project == null || project.teamId != null) {
+      return const SizedBox.shrink();
+    }
 
     final busy =
         requestStatus == enStatus.loading ||
         requestActionStatus == enStatus.loading ||
         teamActionStatus == enStatus.loading;
 
-    final canCreate =
-        project != null &&
-        project.teamId == null &&
-        !busy &&
-        onCreateTeam != null;
-
+    final canCreate = !busy && onCreateTeam != null;
     final canPost =
-        project != null &&
-        project.teamId == null &&
-        teamRequest == null &&
+        request == null &&
         requestStatus == enStatus.success &&
         !busy &&
         onPostSkills != null;
 
-    return Card(
-      color: color.surfaceContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
+
+    Future<void> createTeam() async {
+      final name = await showCreateTeamDialog(
+        context,
+        courseName: project.courseName,
+        hasPostedRequest: request != null,
+      );
+
+      if (name != null && context.mounted) {
+        onCreateTeam?.call(name);
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (request == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Column(
               children: [
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor: project == null
-                      ? color.surfaceContainerHighest
-                      : color.onPrimaryContainer,
-                  foregroundColor: project == null
-                      ? color.onSurfaceVariant
-                      : Colors.white,
-                  child: const Text("2"),
+                Icon(
+                  Icons.group_outlined,
+                  size: 36,
+                  color: color.onSurfaceVariant.withValues(alpha: 0.65),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text("Build your team", style: text.bodyMedium),
-                      Text(
-                        project == null
-                            ? "Choose a course first to unlock these."
-                            : project.teamId != null
-                            ? "You already have a team for this course."
-                            : "Choose how to build your team.",
-                        style: text.bodySmall,
-                      ),
-                    ],
+                const SizedBox(height: 12),
+                Text(
+                  "No team yet",
+                  style: text.bodySmall?.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                    color: color.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+          ),
 
-            _actionTile(
-              context,
-              icon: Icons.group_add_outlined,
-              title: "Create a team",
-              subtitle: "Name your team and become its leader.",
-              onTap: canCreate
-                  ? () async {
-                      final name = await showCreateTeamDialog(
-                        context,
-                        courseName: project.courseName,
-                        hasPostedRequest: teamRequest != null,
-                      );
-
-                      if (name != null && context.mounted) {
-                        onCreateTeam?.call(name);
-                      }
-                    }
-                  : null,
-            ),
-
-            const Divider(),
-
-            _actionTile(
-              context,
-              icon: Icons.campaign_outlined,
-              title: "Post your skills",
-              subtitle: "Teams in this course can send you an invite.",
-              onTap: canPost
-                  ? () async {
-                      final message = await showPostSkillsDialog(
-                        context,
-                        courseName: project.courseName,
-                      );
-
-                      if (message != null && context.mounted) {
-                        onPostSkills?.call(message);
-                      }
-                    }
-                  : null,
-            ),
-
-            if (busy) const LinearProgressIndicator(),
-
-            if (requestStatus == enStatus.failure) ...[
-              Text(errorMessage ?? "Failed to load request"),
-              TextButton(onPressed: onRetry, child: const Text("Retry")),
-            ],
-
-            if (teamRequest != null) ...[
-              const Divider(),
-              Text("Your posted request", style: text.titleMedium),
-              const SizedBox(height: 8),
-              Text(teamRequest!.message),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: teamRequest!.student.skills
-                    .map((skill) => Chip(label: Text(skill.name)))
-                    .toList(),
+        if (request != null) ...[
+          Card(
+            color: color.surfaceContainer,
+            margin: EdgeInsets.zero,
+            elevation: 2,
+            shadowColor: color.shadow.withValues(alpha: 0.16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: color.outlineVariant.withValues(alpha: 0.65),
               ),
-              TextButton.icon(
-                onPressed: busy ? null : onDeleteRequest,
-                icon: Icon(Icons.delete_outline, color: color.error),
-                label: Text(
-                  "Delete request",
-                  style: TextStyle(color: color.error),
-                ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Request posted", style: text.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(request.message),
+                  if (request.student.skills.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: request.student.skills
+                          .map((skill) => Chip(label: Text(skill.name)))
+                          .toList(),
+                    ),
+                  ],
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: color.error),
+                    onPressed: busy ? null : onDeleteRequest,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text("Delete request"),
+                  ),
+                ],
               ),
-            ],
-          ],
-        ),
-      ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        if (request == null)
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              shape: shape,
+            ),
+            icon: const Icon(Icons.group_add_outlined),
+            label: const Text("Create team"),
+            onPressed: canCreate ? createTeam : null,
+          )
+        else
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              shape: shape,
+              foregroundColor: color.primary,
+              side: BorderSide(color: color.primary),
+            ),
+            icon: const Icon(Icons.group_add_outlined),
+            label: const Text("Create team"),
+            onPressed: canCreate ? createTeam : null,
+          ),
+
+        if (request == null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              shape: shape,
+              foregroundColor: color.primary,
+              side: BorderSide(color: color.primary),
+            ),
+            icon: const Icon(Icons.campaign_outlined),
+            label: const Text("Post team request"),
+            onPressed: canPost
+                ? () async {
+                    final message = await showPostSkillsDialog(
+                      context,
+                      courseName: project.courseName,
+                    );
+
+                    if (message != null && context.mounted) {
+                      onPostSkills?.call(message);
+                    }
+                  }
+                : null,
+          ),
+        ],
+
+        if (busy) ...[
+          const SizedBox(height: 12),
+          const LinearProgressIndicator(),
+        ],
+
+        if (requestStatus == enStatus.failure) ...[
+          const SizedBox(height: 12),
+          Text(
+            errorMessage ?? "Failed to load request",
+            style: text.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          TextButton(onPressed: onRetry, child: const Text("Retry")),
+        ],
+      ],
     );
   }
 }

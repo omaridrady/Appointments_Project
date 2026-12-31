@@ -1,6 +1,5 @@
 import 'package:appointments_projects_app/Appointment/Bloc/appointment_bloc.dart';
 import 'package:appointments_projects_app/Appointment/Bloc/appointment_event.dart';
-import 'package:appointments_projects_app/Profile/View/Widgets/student_skills_card.dart';
 import 'package:appointments_projects_app/Profile/View/Widgets/profile_settings_card.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_bloc.dart';
@@ -9,7 +8,6 @@ import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_
 import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_state.dart';
 import 'package:appointments_projects_app/Profile/View/Widgets/office_hours_container.dart';
 import 'package:appointments_projects_app/Profile/View/Widgets/blocked_dates_container.dart';
-import 'package:appointments_projects_app/Profile/View/Widgets/slot_duration_card.dart';
 import 'package:appointments_projects_app/Profile/View/Widgets/profile_info_card.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
@@ -35,9 +33,7 @@ class ProfileScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
         children: [
           ProfileInfoCard(userType: userType),
-          if (userType == enUserType.student) const StudentSkillsCard(),
           if (isProfessor) ...[
-            const SlotDurationCard(),
             const OfficeHoursContainer(),
             const BlockedDatesContainer(),
           ],

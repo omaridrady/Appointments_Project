@@ -48,12 +48,15 @@ class _ProjectSettingsFormState extends State<_ProjectSettingsForm> {
 
     return AlertDialog(
       scrollable: true,
-      backgroundColor: colors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      backgroundColor: colors.surfaceContainer,
       surfaceTintColor: Colors.transparent,
 
       title: Text(
-        editing ? "Project settings" : "Create project",
-        style: theme.textTheme.titleLarge,
+        editing ? "Edit team size" : "Create project",
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
       ),
 
       content: SizedBox(
@@ -103,12 +106,17 @@ class _ProjectSettingsFormState extends State<_ProjectSettingsForm> {
       ),
 
       actions: [
-        OutlinedButton(
+        TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text("Cancel"),
         ),
 
         FilledButton(
+          style: FilledButton.styleFrom(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           onPressed: validMax
               ? () {
                   Navigator.of(context).pop<ProjectSettingsDetails>((
@@ -117,7 +125,7 @@ class _ProjectSettingsFormState extends State<_ProjectSettingsForm> {
                   ));
                 }
               : null,
-          child: Text(editing ? "Save" : "Create"),
+          child: Text(editing ? "Save" : "Create project"),
         ),
       ],
     );

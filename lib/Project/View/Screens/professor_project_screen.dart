@@ -78,18 +78,38 @@ class ProfessorProjectScreen extends StatelessWidget {
     if (!state.canManage || project == null) return;
 
     final bloc = context.read<ProfessorProjectBloc>();
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text("Delete phase?"),
-        content: Text(
-          'Delete "${milestone.name}"? '
-          "A phase with submissions cannot be deleted.",
+        scrollable: true,
+        backgroundColor: colors.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          "Delete phase?",
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '“${milestone.name}” will be deleted.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Phases with submissions cannot be deleted.",
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
         ),
         actions: [
-          OutlinedButton(
+          TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text("Cancel"),
           ),
@@ -97,6 +117,9 @@ class ProfessorProjectScreen extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: colors.error,
               foregroundColor: colors.onError,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text("Delete"),
@@ -210,16 +233,10 @@ class ProfessorProjectScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
-        Text(
-          "Choose your course to manage its project.",
-          style: theme.textTheme.bodySmall,
-        ),
-
-        const SizedBox(height: 8),
-
         ProfessorCourseCard(
           courses: state.courses,
           selectedCourseId: course?.courseId,
+          collapseSelected: true,
           onCourseSelected: state.isBusy
               ? null
               : (id) {
@@ -252,34 +269,26 @@ class ProfessorProjectScreen extends StatelessWidget {
               ),
             )
           else if (project == null)
-            Card(
-              color: colors.surfaceContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text("No project yet", style: theme.textTheme.titleMedium),
-
-                    const SizedBox(height: 8),
-
-                    const Text("Create a project and define its team size."),
-
-                    const SizedBox(height: 12),
-
-                    FilledButton.icon(
-                      onPressed: state.canManage
-                          ? () => _showSettings(context, state)
-                          : null,
-                      icon: const Icon(Icons.add),
-                      label: const Text("Create project"),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _empty(context, Icons.folder_open_outlined, "No project yet"),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-
-                    if (state.actionStatus == enStatus.loading)
-                      const LinearProgressIndicator(),
-                  ],
+                  ),
+                  onPressed: state.canManage
+                      ? () => _showSettings(context, state)
+                      : null,
+                  icon: const Icon(Icons.add),
+                  label: const Text("Create project"),
                 ),
-              ),
+                if (state.actionStatus == enStatus.loading)
+                  const LinearProgressIndicator(),
+              ],
             )
           else ...[
             Card(
@@ -308,26 +317,37 @@ class ProfessorProjectScreen extends StatelessWidget {
                       ],
                     ),
 
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _sizeBox(
-                            context,
-                            "Minimum students",
-                            project.minStudentNumber,
-                          ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: IntrinsicHeight(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _sizeBox(
+                                context,
+                                "Minimum",
+                                project.minStudentNumber,
+                              ),
+                            ),
+                            VerticalDivider(
+                              width: 1,
+                              color: colors.outlineVariant,
+                            ),
+                            Expanded(
+                              child: _sizeBox(
+                                context,
+                                "Maximum",
+                                project.maxStudentNumber,
+                              ),
+                            ),
+                          ],
                         ),
-
-                        const SizedBox(width: 10),
-
-                        Expanded(
-                          child: _sizeBox(
-                            context,
-                            "Maximum students",
-                            project.maxStudentNumber,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
 
                     if (state.actionStatus == enStatus.loading) ...[
@@ -361,12 +381,7 @@ class ProfessorProjectScreen extends StatelessWidget {
             ),
 
             if (project.milestones.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text("No phases added yet"),
-                ),
-              ),
+              _empty(context, Icons.flag_outlined, "No phases added yet"),
 
             for (final milestone in project.milestones)
               ProjectMilestoneCard(
@@ -387,23 +402,34 @@ class ProfessorProjectScreen extends StatelessWidget {
 
   Widget _sizeBox(BuildContext context, String label, int value) {
     final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 4),
+        Text(
+          "$value",
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(14),
-      ),
-
+  Widget _empty(BuildContext context, IconData icon, String message) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 36),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.textTheme.bodySmall),
-
-          const SizedBox(height: 6),
-
-          Text(value.toString(), style: theme.textTheme.headlineMedium),
+          Icon(icon, size: 36, color: muted.withValues(alpha: 0.65)),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
         ],
       ),
     );

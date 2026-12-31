@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/date_label.dart';
 import 'package:appointments_projects_app/models/dto_prof.dart';
 import 'package:appointments_projects_app/models/dto_slots.dart';
 
@@ -62,10 +63,9 @@ class _BookingFormState extends State<_BookingForm> {
         .map((name) => name[0].toUpperCase())
         .join();
 
-    String time(DateTime date) => locale.formatTimeOfDay(
-      TimeOfDay.fromDateTime(date.toLocal()),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    String time(DateTime date) => locale
+        .formatTimeOfDay(TimeOfDay.fromDateTime(date.toLocal()))
+        .toLowerCase();
 
     Widget detail(IconData icon, String value) {
       return Row(
@@ -82,7 +82,7 @@ class _BookingFormState extends State<_BookingForm> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
-      title: Text("Confirm appointment", style: theme.textTheme.titleLarge),
+      title: const Text("Confirm appointment"),
       contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
 
       content: SizedBox(
@@ -119,7 +119,7 @@ class _BookingFormState extends State<_BookingForm> {
                 children: [
                   detail(
                     Icons.calendar_today_outlined,
-                    locale.formatMediumDate(slot.startTime.toLocal()),
+                    dateLabel(slot.startTime.toLocal(), short: true),
                   ),
                   const SizedBox(height: 10),
                   detail(
@@ -155,7 +155,12 @@ class _BookingFormState extends State<_BookingForm> {
 
             const SizedBox(height: 14),
 
-            Text("Notes (optional)", style: theme.textTheme.titleSmall),
+            Text(
+              purpose == BookingPurpose.other
+                  ? "Meeting reason *"
+                  : "Notes (optional)",
+              style: theme.textTheme.titleSmall,
+            ),
 
             const SizedBox(height: 6),
 
@@ -166,7 +171,7 @@ class _BookingFormState extends State<_BookingForm> {
                 hintText: "Add details...",
                 border: OutlineInputBorder(),
               ),
-              onChanged: (value) => note = value,
+              onChanged: (value) => setState(() => note = value),
             ),
           ],
         ),
@@ -180,7 +185,9 @@ class _BookingFormState extends State<_BookingForm> {
         ),
 
         FilledButton(
-          onPressed: purpose == null
+          onPressed:
+              purpose == null ||
+                  (purpose == BookingPurpose.other && note.trim().isEmpty)
               ? null
               : () {
                   final trimmed = note.trim();
