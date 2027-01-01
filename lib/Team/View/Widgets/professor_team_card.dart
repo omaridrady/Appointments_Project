@@ -1,28 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Project/View/Screens/professor_team_project_screen.dart';
+import 'package:appointments_projects_app/models/dto_project.dart';
 import 'package:appointments_projects_app/Helpers/date_label.dart';
 import 'package:appointments_projects_app/models/dto_prof_team.dart';
 
 class ProfessorTeamCard extends StatelessWidget {
   final DtoProfTeam team;
-  final VoidCallback? onOpen;
-  final int? minSize;
-  final int? maxSize;
+  final DtoProject project;
 
   const ProfessorTeamCard({
     super.key,
     required this.team,
-    this.onOpen,
-    this.minSize,
-    this.maxSize,
+    required this.project,
   });
+
+  void _openProject(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfessorTeamProjectScreen(
+          team: team,
+          courseName: project.courseName,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme;
     final count = team.members.length;
-    final missing = (minSize ?? count) - count;
-    final extra = count - (maxSize ?? count);
+    final missing = project.minStudentNumber - count;
+    final extra = count - project.maxStudentNumber;
     final submission = team.lastSubmission?.toLocal();
     final amber = theme.brightness == Brightness.dark
         ? const Color(0xFFFAD77E)
@@ -123,22 +132,20 @@ class ProfessorTeamCard extends StatelessWidget {
                   : "Last submission · ${dateLabel(submission, short: true)} · ${TimeOfDay.fromDateTime(submission).format(context).toLowerCase()}",
               style: theme.textTheme.bodySmall,
             ),
-            if (onOpen != null) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: color.primary,
-                  side: BorderSide(color: color.primary),
-                  minimumSize: const Size(0, 48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: color.primary,
+                side: BorderSide(color: color.primary),
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                onPressed: onOpen,
-                icon: const Icon(Icons.flag_outlined),
-                label: const Text("View project"),
               ),
-            ],
+              onPressed: () => _openProject(context),
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text("View project"),
+            ),
           ],
         ),
       ),

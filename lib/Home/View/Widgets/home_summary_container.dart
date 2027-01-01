@@ -1,132 +1,109 @@
-import 'package:flutter/material.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
-import 'package:appointments_projects_app/Home/Bloc/home_summary_cubit.dart';
+import 'package:appointments_projects_app/Home/Bloc/home_summary_bloc.dart';
+import 'package:appointments_projects_app/Home/Bloc/home_summary_event.dart';
+import 'package:appointments_projects_app/Home/Bloc/home_summary_state.dart';
 import 'package:appointments_projects_app/Home/View/Widgets/home_section.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+/// The student's teams, and the next deadline of each project.
+/// A section without any items is not shown at all, not even its title.
 class HomeSummaryContainer extends StatelessWidget {
-  final HomeSummaryState state;
-  final VoidCallback? onViewTeams;
-  final VoidCallback? onViewProjects;
-  final VoidCallback onRetry;
-
-  const HomeSummaryContainer({
-    super.key,
-    required this.state,
-    this.onViewTeams,
-    this.onViewProjects,
-    required this.onRetry,
-  });
+  const HomeSummaryContainer({super.key});
 
   String _deadline(BuildContext context, HomeProjectSummary entry) {
     if (entry.course.teamId == null) return "No team joined yet";
-    if (entry.projectUnavailable) return "Project details unavailable";
 
-    final milestones = entry.project!.milestones;
+    final milestones = entry.project?.milestones;
+    if (milestones == null) return "Project details unavailable";
     if (milestones.isEmpty) return "No phases added yet";
+
     final now = DateTime.now();
-    final future =
-        milestones.where((phase) => phase.deadLine.isAfter(now)).toList()
-          ..sort((a, b) => a.deadLine.compareTo(b.deadLine));
-    if (future.isEmpty) return "No upcoming deadlines";
+    final next = milestones.where((m) => m.deadLine.isAfter(now)).toList()
+      ..sort((a, b) => a.deadLine.compareTo(b.deadLine));
+    if (next.isEmpty) return "No upcoming deadlines";
 
-    final phase = future.first;
-    final due = phase.deadLine.toLocal();
-    final format = MaterialLocalizations.of(context);
-    final time = format.formatTimeOfDay(TimeOfDay.fromDateTime(due));
-    return "${phase.name} · Due ${format.formatMediumDate(due)}, $time";
-  }
-
-  Widget _unavailable(IconData icon, String label, {required bool loading}) {
-    return HomeSummaryCard(
-      icon: icon,
-      title: loading ? "Loading $label…" : "Unable to load $label",
-      error: !loading,
-      loading: loading,
-      actionLabel: loading ? null : "Retry",
-      onAction: loading ? null : onRetry,
-    );
+    final due = next.first.deadLine;
+    final date = MaterialLocalizations.of(context).formatMediumDate(due);
+    final time = TimeOfDay.fromDateTime(due).format(context);
+    return "${next.first.name} · Due $date, $time";
   }
 
   @override
   Widget build(BuildContext context) {
-    final loading =
-        state.status == enStatus.initial || state.status == enStatus.loading;
-    final failed = state.status == enStatus.failure;
+    return BlocBuilder<HomeSummaryBloc, HomeSummaryState>(
+      builder: (context, state) {
+        void retry() => context.read<HomeSummaryBloc>().add(LoadHomeSummary());
 
-    final entries = state.entries;
-    final joined = entries
-        .where((entry) => entry.course.teamId != null)
-        .toList();
-
-    final teamCards = <Widget>[
-      if (loading || failed)
-        _unavailable(Icons.groups_outlined, "teams", loading: loading)
-      else if (joined.isEmpty)
-        HomeSummaryCard(
-          icon: Icons.groups_outlined,
-          title: "You haven't joined a team yet.",
-          actionLabel: "View teams",
-          onAction: onViewTeams,
-        )
-      else
-        for (final entry in joined)
-          if (entry.teamUnavailable)
-            HomeSummaryCard(
-              icon: Icons.groups_outlined,
-              title: entry.course.courseName,
-              subtitle: "Team details unavailable",
-              error: true,
-              actionLabel: "Retry",
-              onAction: onRetry,
-            )
-          else
-            HomeSummaryCard(
-              icon: Icons.groups_outlined,
-              title: entry.team!.name,
-              subtitle: entry.team!.courseName,
-              detail:
-                  "${entry.team!.members.length} "
-                  "${entry.team!.members.length == 1 ? 'member' : 'members'}",
+        if (state.status == enStatus.failure) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: HomeSection(
+              title: "Your teams and projects",
+              children: [
+                HomeSummaryCard(
+                  icon: Icons.groups_outlined,
+                  title: "Unable to load your projects",
+                  error: true,
+                  actionLabel: "Retry",
+                  onAction: retry,
+                ),
+              ],
             ),
-    ];
+          );
+        }
 
-    final projectCards = <Widget>[
-      if (loading || failed)
-        _unavailable(Icons.folder_outlined, "projects", loading: loading)
-      else if (entries.isEmpty)
-        HomeSummaryCard(
-          icon: Icons.folder_outlined,
-          title: "No course projects yet.",
-          actionLabel: "Browse projects",
-          onAction: onViewProjects,
-        )
-      else
-        for (final entry in entries)
-          HomeSummaryCard(
-            icon: Icons.folder_outlined,
-            title: entry.course.courseName,
-            subtitle: _deadline(context, entry),
-            error: entry.projectUnavailable,
-            actionLabel: entry.projectUnavailable ? "Retry" : null,
-            onAction: entry.projectUnavailable ? onRetry : null,
-          ),
-    ];
+        final joined = state.entries
+            .where((entry) => entry.course.teamId != null)
+            .toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        HomeSection(
-          title: "Your teams",
-          onViewAll: joined.isNotEmpty ? onViewTeams : null,
-          children: teamCards,
-        ),
-        const SizedBox(height: 20),
-        HomeSection(
-          title: "Your projects",
-          onViewAll: entries.isNotEmpty ? onViewProjects : null,
-          children: projectCards,
-        ),
-      ],
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (joined.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              HomeSection(
+                title: "Your teams",
+                children: [
+                  for (final entry in joined)
+                    if (entry.team == null)
+                      HomeSummaryCard(
+                        icon: Icons.groups_outlined,
+                        title: entry.course.courseName,
+                        subtitle: "Team details unavailable",
+                        error: true,
+                        actionLabel: "Retry",
+                        onAction: retry,
+                      )
+                    else
+                      HomeSummaryCard(
+                        icon: Icons.groups_outlined,
+                        title: entry.team!.name,
+                        subtitle: entry.team!.courseName,
+                        detail:
+                            "${entry.team!.members.length} "
+                            "${entry.team!.members.length == 1 ? 'member' : 'members'}",
+                      ),
+                ],
+              ),
+            ],
+            if (state.entries.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              HomeSection(
+                title: "Your projects",
+                children: [
+                  for (final entry in state.entries)
+                    HomeSummaryCard(
+                      icon: Icons.folder_outlined,
+                      title: entry.course.courseName,
+                      subtitle: _deadline(context, entry),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

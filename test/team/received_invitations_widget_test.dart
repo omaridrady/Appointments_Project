@@ -1,89 +1,57 @@
+import 'dart:async';
+
+import 'package:appointments_projects_app/Team/View/Screens/team_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:appointments_projects_app/Team/View/Widgets/invitation_card.dart';
-import 'package:appointments_projects_app/models/dto_team_invitation.dart';
-
-final invitation = DtoTeamInvitation.fromJson({
-  "id": 1,
-  "teamId": 1,
-  "courseId": 1,
-  "teamName": "Code Builders",
-  "courseName": "Graduation Project",
-  "leaderName": "Lina",
-  "status": "pending",
-  "createdAt": "2026-12-28T10:00:00.000",
-});
-
-Future<void> pumpCard(WidgetTester tester, InvitationCard card) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(body: SingleChildScrollView(child: card)),
-    ),
-  );
-}
+import '../helpers.dart';
 
 void main() {
-  testWidgets('Invitation card displays information and action buttons', (
+  testWidgets('Accepting returns to the team screen and opens the team', (
     tester,
   ) async {
-    int acceptCalls = 0;
-    int declineCalls = 0;
+    final answer = Completer<void>();
+    final api = FakeApi()
+      ..on("GET /Project/student/student-1", [projectJson()])
+      ..on("GET /TeamInvitation/student/student-1", [invitationJson(1)])
+      ..on("GET /Team/10", teamJson());
+    api.routes["PATCH /TeamInvitation/1/student/student-1/accept"] = (_) async {
+      await answer.future;
+      return reply(teamJson());
+    };
+    await api.run(() async {
+      await pumpScreen(tester, const TeamScreen());
+      await tap(tester, find.text("Invitations"));
+      expect(find.text("Team 1"), findsOneWidget);
+      expect(find.text("Invited by Sara"), findsOneWidget);
 
-    await pumpCard(
-      tester,
-      InvitationCard(
-        invitation: invitation,
-        onAccept: () => acceptCalls++,
-        onDecline: () => declineCalls++,
-      ),
-    );
+      await tap(tester, find.text("Accept"));
+      // Both buttons are disabled while it is running.
+      final accept = find.widgetWithText(FilledButton, "Accept");
+      final decline = find.widgetWithText(OutlinedButton, "Decline");
+      expect(tester.widget<FilledButton>(accept).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(decline).onPressed, isNull);
 
-    expect(find.text("Code Builders"), findsOneWidget);
-    expect(find.text("Graduation Project"), findsOneWidget);
-    expect(find.text("Invited by Lina"), findsOneWidget);
-    expect(find.text("Accept"), findsOneWidget);
-    expect(find.text("Decline"), findsOneWidget);
-
-    await tester.tap(find.text("Accept"));
-    await tester.pump();
-
-    await tester.tap(find.text("Decline"));
-    await tester.pump();
-
-    expect(acceptCalls, 1);
-    expect(declineCalls, 1);
+      api.on("GET /Project/student/student-1", [projectJson(teamId: 10)]);
+      answer.complete();
+      await settle(tester);
+      expect(find.text("Team invitations"), findsNothing);
+      expect(find.text("You joined the team"), findsOneWidget);
+      expect(find.text("Code Builders"), findsOneWidget);
+    });
   });
 
-  testWidgets('Invitation actions are disabled while processing', (
-    tester,
-  ) async {
-    await pumpCard(
-      tester,
-      InvitationCard(
-        invitation: invitation,
-        isProcessing: true,
-        onAccept: () {},
-        onDecline: () {},
-      ),
-    );
-
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
-
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, "Accept"))
-          .onPressed,
-      isNull,
-    );
-
-    expect(
-      tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, "Decline"),
-          )
-          .onPressed,
-      isNull,
-    );
+  testWidgets('Declining stays on the page', (tester) async {
+    final api = FakeApi()
+      ..on("GET /Project/student/student-1", [projectJson()])
+      ..on("GET /TeamInvitation/student/student-1", [invitationJson(1)])
+      ..on("PATCH /TeamInvitation/1/student/student-1/decline", "", 204);
+    await api.run(() async {
+      await pumpScreen(tester, const TeamScreen());
+      await tap(tester, find.text("Invitations"));
+      await tap(tester, find.text("Decline"));
+      expect(find.text("Invitation declined"), findsOneWidget);
+      expect(find.text("No pending invitations"), findsOneWidget);
+    });
   });
 }

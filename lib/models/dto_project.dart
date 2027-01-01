@@ -19,6 +19,18 @@ class DtoProject {
     this.milestones = const [],
   });
 
+  /// The same project with the new list of milestones, the nearest first.
+  DtoProject withMilestones(List<DtoMilestone> milestones) => DtoProject(
+    id: id,
+    courseId: courseId,
+    courseName: courseName,
+    profName: profName,
+    minStudentNumber: minStudentNumber,
+    maxStudentNumber: maxStudentNumber,
+    milestones: [...milestones]
+      ..sort((a, b) => a.deadLine.compareTo(b.deadLine)),
+  );
+
   factory DtoProject.fromJson(Map<String, dynamic> json) {
     return DtoProject(
       id: json["id"],

@@ -1,4 +1,5 @@
 import 'package:appointments_projects_app/Helpers/en_status.dart';
+import 'package:appointments_projects_app/Helpers/retry_view.dart';
 import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_bloc.dart';
 import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_event.dart';
 import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_state.dart';
@@ -12,8 +13,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class OfficeHoursContainer extends StatelessWidget {
   const OfficeHoursContainer({super.key});
 
-  // Errors from edit/delete are shown by the OfficeHoursBloc listener in
-  // profile_screen.dart, like the errors from add.
+  // The errors from add, edit and delete are shown by the listeners in
+  // profile_screen.dart.
   Future<void> _editOfficeHour(
     BuildContext context,
     DtoOfficeHour officeHour,
@@ -84,17 +85,23 @@ class OfficeHoursContainer extends StatelessWidget {
     return BlocBuilder<OfficeHoursBloc, OfficeHoursState>(
       builder: (context, state) {
         final officeHours = state.officeHours;
-        // One status for load and add: the big spinner only shows while there
-        // is nothing to show yet, so adding keeps the list visible.
-        final bool isBusy = state.status == enStatus.loading;
-        final bool isFirstLoad = isBusy && officeHours.isEmpty;
+
+        final bool isBusy = state.isBusy;
+        final bool isLoading = state.status == enStatus.loading;
+        final bool isAdding = state.addStatus == enStatus.loading;
         return ProfilePanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text("Office hours", style: theme.textTheme.titleMedium),
               const SizedBox(height: 10),
-              if (isFirstLoad)
+              if (state.status == enStatus.failure)
+                RetryView(
+                  message: state.errorMessage ?? "Failed to load office hours",
+                  onRetry: () =>
+                      context.read<OfficeHoursBloc>().add(LoadOfficeHours()),
+                )
+              else if (isLoading)
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
@@ -158,7 +165,7 @@ class OfficeHoursContainer extends StatelessWidget {
                             bloc.add(AddOfficeHour(officeHour: officeHour));
                           }
                         },
-                  icon: isBusy
+                  icon: isAdding
                       ? SizedBox(
                           width: 20,
                           height: 20,

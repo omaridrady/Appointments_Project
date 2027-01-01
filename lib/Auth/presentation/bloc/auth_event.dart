@@ -19,14 +19,12 @@ class RegisterStudent extends AuthEvent {
   final String password;
   final String name;
   final enEducationalLevel educationLevel;
-  final double gpa;
 
   RegisterStudent({
     required this.email,
     required this.password,
     required this.name,
     required this.educationLevel,
-    required this.gpa,
   });
 }
 

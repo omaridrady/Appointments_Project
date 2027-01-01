@@ -15,6 +15,15 @@ class DtoSubmission {
     this.files = const [],
   });
 
+  /// The same submission with the professor's comment.
+  DtoSubmission withComment(String comment) => DtoSubmission(
+    id: id,
+    description: description,
+    profComment: comment,
+    createdAt: createdAt,
+    files: files,
+  );
+
   factory DtoSubmission.fromJson(Map<String, dynamic> json) {
     return DtoSubmission(
       id: json["id"],

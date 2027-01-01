@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:appointments_projects_app/models/dto_create_project.dart';
 import 'package:appointments_projects_app/models/dto_project.dart';
 
-typedef ProjectSettingsDetails = ({int minSize, int maxSize});
-
-Future<ProjectSettingsDetails?> showProjectSettingsDialog(
+Future<DtoCreateProject?> showProjectSettingsDialog(
   BuildContext context, {
   DtoProject? project,
 }) {
-  return showDialog<ProjectSettingsDetails>(
+  return showDialog<DtoCreateProject>(
     context: context,
     builder: (_) => _ProjectSettingsForm(project: project),
   );
@@ -119,10 +118,12 @@ class _ProjectSettingsFormState extends State<_ProjectSettingsForm> {
           ),
           onPressed: validMax
               ? () {
-                  Navigator.of(context).pop<ProjectSettingsDetails>((
-                    minSize: minSize!,
-                    maxSize: maxSize!,
-                  ));
+                  Navigator.of(context).pop(
+                    DtoCreateProject(
+                      minStudentNumber: minSize!,
+                      maxStudentNumber: maxSize!,
+                    ),
+                  );
                 }
               : null,
           child: Text(editing ? "Save" : "Create project"),

@@ -1,128 +1,60 @@
-import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Team/View/Screens/team_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:appointments_projects_app/Team/View/Widgets/my_team_card.dart';
-import 'package:appointments_projects_app/models/dto_team.dart';
-import 'package:appointments_projects_app/models/dto_team_member.dart';
-
-const team = DtoTeam(
-  id: 10,
-  name: "Code Builders",
-  projectId: 1,
-  courseName: "Graduation Project",
-  profName: "Dr. Ahmad",
-  leaderId: "student-1",
-  minStudentNumber: 2,
-  maxStudentNumber: 4,
-  members: [
-    DtoTeamMember(studentId: "student-1", name: "Lina"),
-    DtoTeamMember(studentId: "student-2", name: "Sara"),
-  ],
-);
-
-Future<void> pumpCard(WidgetTester tester, MyTeamCard card) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(body: SingleChildScrollView(child: card)),
-    ),
-  );
-}
+import '../helpers.dart';
 
 void main() {
-  testWidgets('Leader manages members with confirmation', (tester) async {
-    String? removedMember;
-    String? newLeader;
+  FakeApi api({String leaderId = "student-1"}) => FakeApi()
+    ..on("GET /Project/student/student-1", [projectJson(teamId: 10)])
+    ..on("GET /Team/10", teamJson(leaderId: leaderId))
+    ..on("DELETE /Team/10/leader/student-1/member/student-2", "", 204)
+    ..on("PATCH /Team/10/leader/student-1/newLeader/student-2", "", 204)
+    ..on("DELETE /Team/10/student/student-1", "", 204);
 
-    await pumpCard(
-      tester,
-      MyTeamCard(
-        team: team,
-        userId: "student-1",
-        onFindMember: () {},
-        onLeaveTeam: () {},
-        onRemoveMember: (member) {
-          removedMember = member.studentId;
-        },
-        onChangeLeader: (member) {
-          newLeader = member.studentId;
-        },
-      ),
-    );
+  Future<void> open(WidgetTester tester) async {
+    await pumpScreen(tester, const TeamScreen());
+    await tap(tester, find.text("Mobile Development"));
+  }
 
-    expect(find.byTooltip("Manage member"), findsOneWidget);
-
-    expect(
-      find.text("Transfer leadership before leaving the team."),
-      findsOneWidget,
-    );
-
-    await tester.ensureVisible(find.byTooltip("Manage member"));
-
-    await tester.tap(find.byTooltip("Manage member"));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text("Remove member"));
-    await tester.pumpAndSettle();
-
-    expect(find.text("Remove member?"), findsOneWidget);
-
-    await tester.tap(find.text("Cancel"));
-    await tester.pumpAndSettle();
-
-    expect(removedMember, isNull);
-
-    await tester.tap(find.byTooltip("Manage member"));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text("Remove member"));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text("Remove"));
-    await tester.pumpAndSettle();
-
-    expect(removedMember, "student-2");
-
-    await tester.tap(find.byTooltip("Manage member"));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text("Make team leader"));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text("Transfer"));
-    await tester.pumpAndSettle();
-
-    expect(newLeader, "student-2");
+  testWidgets('Leader removes a member after confirming', (tester) async {
+    final fake = api();
+    await fake.run(() async {
+      await open(tester);
+      expect(
+        find.text("Transfer leadership before leaving the team."),
+        findsOneWidget,
+      );
+      await tap(tester, find.byTooltip("Manage member"));
+      await tap(tester, find.text("Remove member"));
+      await tap(tester, find.text("Cancel"));
+      expect(fake.calls.where((c) => c.startsWith("DELETE")), isEmpty);
+      await tap(tester, find.byTooltip("Manage member"));
+      await tap(tester, find.text("Remove member"));
+      await tap(tester, find.text("Remove"));
+      expect(find.text("Member removed"), findsOneWidget);
+      expect(find.text("Name 2"), findsNothing);
+    });
   });
 
-  testWidgets('Regular member can leave but cannot manage others', (
-    tester,
-  ) async {
-    bool leaveCalled = false;
+  testWidgets('Leader transfers the leadership', (tester) async {
+    await api().run(() async {
+      await open(tester);
+      await tap(tester, find.byTooltip("Manage member"));
+      await tap(tester, find.text("Make team leader"));
+      await tap(tester, find.text("Transfer"));
+      expect(find.text("Team leader changed"), findsOneWidget);
+      expect(find.byTooltip("Manage member"), findsNothing);
+    });
+  });
 
-    await pumpCard(
-      tester,
-      MyTeamCard(
-        team: team,
-        userId: "student-2",
-        onLeaveTeam: () => leaveCalled = true,
-        onRemoveMember: (_) {},
-        onChangeLeader: (_) {},
-      ),
-    );
-
-    expect(find.byTooltip("Manage member"), findsNothing);
-    expect(find.text("Find a new member"), findsNothing);
-    expect(find.text("Leave team"), findsOneWidget);
-
-    await tester.ensureVisible(find.text("Leave team"));
-    await tester.tap(find.text("Leave team"));
-    await tester.pumpAndSettle();
-
-    expect(find.text("Leave team?"), findsOneWidget);
-
-    await tester.tap(find.text("Leave"));
-    await tester.pumpAndSettle();
-
-    expect(leaveCalled, isTrue);
+  testWidgets('A member can leave but not manage others', (tester) async {
+    await api(leaderId: "student-2").run(() async {
+      await open(tester);
+      expect(find.byTooltip("Manage member"), findsNothing);
+      await tap(tester, find.text("Leave team"));
+      await tap(tester, find.text("Leave"));
+      expect(find.text("You left the team"), findsOneWidget);
+      expect(find.text("Create team"), findsOneWidget);
+    });
   });
 }

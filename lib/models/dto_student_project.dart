@@ -6,7 +6,7 @@ class DtoStudentProject {
   final int minStudentNumber;
   final int maxStudentNumber;
   final int? teamId;
-  final String? profId;
+  final String profId;
 
   DtoStudentProject({
     required this.projectId,
@@ -16,8 +16,20 @@ class DtoStudentProject {
     required this.minStudentNumber,
     required this.maxStudentNumber,
     this.teamId,
-    this.profId,
+    required this.profId,
   });
+
+  /// The same project after the student joined a team, or left it (null).
+  DtoStudentProject withTeam(int? teamId) => DtoStudentProject(
+    projectId: projectId,
+    courseId: courseId,
+    courseName: courseName,
+    profName: profName,
+    profId: profId,
+    minStudentNumber: minStudentNumber,
+    maxStudentNumber: maxStudentNumber,
+    teamId: teamId,
+  );
 
   factory DtoStudentProject.fromJson(Map<String, dynamic> json) =>
       DtoStudentProject(
@@ -39,6 +51,6 @@ class DtoStudentProject {
     "minStudentNumber": minStudentNumber,
     "maxStudentNumber": maxStudentNumber,
     "teamId": teamId,
-    if (profId != null) "profId": profId,
+    "profId": profId,
   };
 }

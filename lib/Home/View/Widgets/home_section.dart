@@ -2,33 +2,16 @@ import 'package:flutter/material.dart';
 
 class HomeSection extends StatelessWidget {
   final String title;
-  final VoidCallback? onViewAll;
   final List<Widget> children;
 
-  const HomeSection({
-    super.key,
-    required this.title,
-    this.onViewAll,
-    required this.children,
-  });
+  const HomeSection({super.key, required this.title, required this.children});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            if (onViewAll != null)
-              TextButton(onPressed: onViewAll, child: const Text("View all")),
-          ],
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0) const SizedBox(height: 8),

@@ -1,46 +1,41 @@
+import 'package:appointments_projects_app/models/dto_create_milestone.dart';
+import 'package:appointments_projects_app/models/dto_create_project.dart';
+import 'package:appointments_projects_app/models/dto_prof_course.dart';
+
 abstract class ProfessorProjectEvent {}
 
-class LoadProfessorProjectCourses extends ProfessorProjectEvent {}
+class LoadProjectCourses extends ProfessorProjectEvent {}
 
 class SelectProjectCourse extends ProfessorProjectEvent {
+  final DtoProfCourse course;
+  SelectProjectCourse({required this.course});
+}
+
+class AddProject extends ProfessorProjectEvent {
+  final DtoCreateProject project;
   final int courseId;
-
-  SelectProjectCourse({required this.courseId});
+  AddProject({required this.project, required this.courseId});
 }
 
-class SaveProjectSettings extends ProfessorProjectEvent {
-  final int courseId;
-  final int? projectId;
-  final int minSize;
-  final int maxSize;
-
-  SaveProjectSettings({
-    required this.courseId,
-    this.projectId,
-    required this.minSize,
-    required this.maxSize,
-  });
+class EditProject extends ProfessorProjectEvent {
+  final int id;
+  final DtoCreateProject project;
+  EditProject({required this.id, required this.project});
 }
 
-class SaveProjectMilestone extends ProfessorProjectEvent {
+class AddMilestone extends ProfessorProjectEvent {
+  final DtoCreateMilestone milestone;
   final int projectId;
-  final int? milestoneId;
-  final String name;
-  final String description;
-  final DateTime deadLine;
-
-  SaveProjectMilestone({
-    required this.projectId,
-    this.milestoneId,
-    required this.name,
-    required this.description,
-    required this.deadLine,
-  });
+  AddMilestone({required this.milestone, required this.projectId});
 }
 
-class DeleteProjectMilestone extends ProfessorProjectEvent {
-  final int projectId;
-  final int milestoneId;
+class EditMilestone extends ProfessorProjectEvent {
+  final int id;
+  final DtoCreateMilestone milestone;
+  EditMilestone({required this.id, required this.milestone});
+}
 
-  DeleteProjectMilestone({required this.projectId, required this.milestoneId});
+class DeleteMilestone extends ProfessorProjectEvent {
+  final int id;
+  DeleteMilestone({required this.id});
 }

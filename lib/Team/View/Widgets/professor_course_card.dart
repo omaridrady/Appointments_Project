@@ -4,8 +4,7 @@ import 'package:appointments_projects_app/models/dto_prof_course.dart';
 class ProfessorCourseCard extends StatelessWidget {
   final List<DtoProfCourse> courses;
   final int? selectedCourseId;
-  final ValueChanged<int>? onCourseSelected;
-  final bool collapseSelected;
+  final ValueChanged<DtoProfCourse>? onCourseSelected;
   final String? selectedSubtitle;
 
   const ProfessorCourseCard({
@@ -13,7 +12,6 @@ class ProfessorCourseCard extends StatelessWidget {
     required this.courses,
     this.selectedCourseId,
     this.onCourseSelected,
-    this.collapseSelected = false,
     this.selectedSubtitle,
   });
 
@@ -51,7 +49,7 @@ class ProfessorCourseCard extends StatelessWidget {
           ),
           onTap: onCourseSelected == null
               ? null
-              : () => onCourseSelected!(course.courseId),
+              : () => onCourseSelected!(course),
         ),
       );
     }
@@ -60,7 +58,7 @@ class ProfessorCourseCard extends StatelessWidget {
       (course) => course.courseId == selectedCourseId,
     );
 
-    if (collapseSelected && selected.isNotEmpty && courses.length > 1) {
+    if (selected.isNotEmpty && courses.length > 1) {
       final course = selected.first;
 
       return Card(

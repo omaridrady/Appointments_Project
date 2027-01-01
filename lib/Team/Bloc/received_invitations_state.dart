@@ -4,51 +4,45 @@ import 'package:appointments_projects_app/models/dto_team_invitation.dart';
 
 class ReceivedInvitationsState {
   final List<DtoTeamInvitation> invitations;
+  // the team the student just joined
   final DtoTeam? acceptedTeam;
-  final int? processingInvitationId;
-
+  // the invitation being accepted or declined
+  final int? processingId;
+  // LoadInvitations
   final enStatus status;
-  final enStatus actionStatus;
-
+  // AcceptInvitation
+  final enStatus acceptStatus;
+  // DeclineInvitation
+  final enStatus declineStatus;
   final String? errorMessage;
-  final String? actionErrorMessage;
 
   const ReceivedInvitationsState({
     this.invitations = const [],
     this.acceptedTeam,
-    this.processingInvitationId,
+    this.processingId,
     this.status = enStatus.initial,
-    this.actionStatus = enStatus.initial,
+    this.acceptStatus = enStatus.initial,
+    this.declineStatus = enStatus.initial,
     this.errorMessage,
-    this.actionErrorMessage,
   });
 
   ReceivedInvitationsState copyWith({
     List<DtoTeamInvitation>? invitations,
     DtoTeam? Function()? acceptedTeam,
-    int? Function()? processingInvitationId,
+    int? Function()? processingId,
     enStatus? status,
-    enStatus? actionStatus,
+    enStatus? acceptStatus,
+    enStatus? declineStatus,
     String? Function()? errorMessage,
-    String? Function()? actionErrorMessage,
   }) {
     return ReceivedInvitationsState(
       invitations: invitations ?? this.invitations,
-
       acceptedTeam: acceptedTeam != null ? acceptedTeam() : this.acceptedTeam,
-
-      processingInvitationId: processingInvitationId != null
-          ? processingInvitationId()
-          : this.processingInvitationId,
-
+      processingId: processingId != null ? processingId() : this.processingId,
       status: status ?? this.status,
-      actionStatus: actionStatus ?? this.actionStatus,
-
+      acceptStatus: acceptStatus ?? this.acceptStatus,
+      declineStatus: declineStatus ?? this.declineStatus,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
-
-      actionErrorMessage: actionErrorMessage != null
-          ? actionErrorMessage()
-          : this.actionErrorMessage,
     );
   }
 }

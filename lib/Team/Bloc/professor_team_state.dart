@@ -6,16 +6,16 @@ import 'package:appointments_projects_app/models/dto_project.dart';
 class ProfessorTeamState {
   final List<DtoProfCourse> courses;
   final DtoProfCourse? selectedCourse;
+  // null if the course has no project yet
   final DtoProject? project;
   final List<DtoProfTeam> teams;
-
+  // LoadProfessorCourses
   final enStatus coursesStatus;
-  final enStatus courseStatus;
-  final enStatus assignmentStatus;
-
-  final String? coursesError;
-  final String? courseError;
-  final String? assignmentError;
+  // SelectProfessorCourse
+  final enStatus teamsStatus;
+  // AssignRandomTeams
+  final enStatus assignStatus;
+  final String? errorMessage;
 
   const ProfessorTeamState({
     this.courses = const [],
@@ -23,23 +23,10 @@ class ProfessorTeamState {
     this.project,
     this.teams = const [],
     this.coursesStatus = enStatus.initial,
-    this.courseStatus = enStatus.initial,
-    this.assignmentStatus = enStatus.initial,
-    this.coursesError,
-    this.courseError,
-    this.assignmentError,
+    this.teamsStatus = enStatus.initial,
+    this.assignStatus = enStatus.initial,
+    this.errorMessage,
   });
-
-  bool get isBusy =>
-      coursesStatus == enStatus.loading ||
-      courseStatus == enStatus.loading ||
-      assignmentStatus == enStatus.loading;
-
-  bool get canAssign =>
-      !isBusy &&
-      courseStatus == enStatus.success &&
-      selectedCourse != null &&
-      project != null;
 
   ProfessorTeamState copyWith({
     List<DtoProfCourse>? courses,
@@ -47,11 +34,9 @@ class ProfessorTeamState {
     DtoProject? Function()? project,
     List<DtoProfTeam>? teams,
     enStatus? coursesStatus,
-    enStatus? courseStatus,
-    enStatus? assignmentStatus,
-    String? Function()? coursesError,
-    String? Function()? courseError,
-    String? Function()? assignmentError,
+    enStatus? teamsStatus,
+    enStatus? assignStatus,
+    String? Function()? errorMessage,
   }) {
     return ProfessorTeamState(
       courses: courses ?? this.courses,
@@ -61,13 +46,9 @@ class ProfessorTeamState {
       project: project != null ? project() : this.project,
       teams: teams ?? this.teams,
       coursesStatus: coursesStatus ?? this.coursesStatus,
-      courseStatus: courseStatus ?? this.courseStatus,
-      assignmentStatus: assignmentStatus ?? this.assignmentStatus,
-      coursesError: coursesError != null ? coursesError() : this.coursesError,
-      courseError: courseError != null ? courseError() : this.courseError,
-      assignmentError: assignmentError != null
-          ? assignmentError()
-          : this.assignmentError,
+      teamsStatus: teamsStatus ?? this.teamsStatus,
+      assignStatus: assignStatus ?? this.assignStatus,
+      errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
     );
   }
 }

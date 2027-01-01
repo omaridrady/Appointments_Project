@@ -12,9 +12,7 @@ import 'package:appointments_projects_app/Helpers/en_status.dart';
 
 /// The search field and the professors it finds.
 class ProfessorSearchContainer extends StatefulWidget {
-  final String userId;
-
-  const ProfessorSearchContainer({super.key, required this.userId});
+  const ProfessorSearchContainer({super.key});
 
   @override
   State<ProfessorSearchContainer> createState() =>
@@ -155,7 +153,6 @@ class _ProfessorSearchContainerState extends State<ProfessorSearchContainer> {
                                   value: appointmentBloc,
                                   child: BookOfficeHoursScreen(
                                     professor: professor,
-                                    userId: widget.userId,
                                   ),
                                 ),
                               ),

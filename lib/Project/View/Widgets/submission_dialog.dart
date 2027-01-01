@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
@@ -70,8 +69,6 @@ class _SubmissionFormState extends State<_SubmissionForm> {
 
         final attachment = SubmissionAttachment(
           fileName: file.name,
-          size: bytes.length,
-          path: kIsWeb ? null : file.path,
           bytes: bytes,
         );
 
@@ -85,13 +82,23 @@ class _SubmissionFormState extends State<_SubmissionForm> {
         final duplicate = [...files, ...selected].any(
           (item) =>
               item.fileName == attachment.fileName &&
-              item.size == attachment.size &&
-              item.path == attachment.path,
+              item.size == attachment.size,
         );
 
-        if (!duplicate) {
-          selected.add(attachment);
+        if (duplicate) continue;
+
+        // The API refuses a request bigger than this.
+        final total = [
+          ...files,
+          ...selected,
+          attachment,
+        ].fold(0, (sum, item) => sum + item.size);
+        if (total > SubmissionAttachment.maxTotalSize) {
+          errors.add("All the files together can't exceed 100 MB");
+          break;
         }
+
+        selected.add(attachment);
       }
 
       setState(() {
@@ -159,6 +166,7 @@ class _SubmissionFormState extends State<_SubmissionForm> {
             TextField(
               minLines: 2,
               maxLines: 5,
+              maxLength: 2000,
               decoration: const InputDecoration(
                 hintText: "Add submission details...",
                 border: OutlineInputBorder(),
@@ -227,7 +235,7 @@ class _SubmissionFormState extends State<_SubmissionForm> {
               ),
 
             Text(
-              "PDF, DOCX, PPTX and supported images.",
+              "PDF, DOCX, PPTX, JPG and PNG.",
               style: theme.textTheme.bodySmall,
             ),
 
@@ -254,11 +262,11 @@ class _SubmissionFormState extends State<_SubmissionForm> {
           onPressed: picking || files.isEmpty
               ? null
               : () {
-                  final note = description.trim();
+                  final text = description.trim();
 
                   Navigator.of(context).pop(
                     DtoCreateSubmission(
-                      description: note.isEmpty ? null : note,
+                      description: text.isEmpty ? null : text,
                       files: List.unmodifiable(files),
                     ),
                   );

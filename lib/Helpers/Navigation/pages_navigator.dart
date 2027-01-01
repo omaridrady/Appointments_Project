@@ -1,55 +1,22 @@
-import 'package:appointments_projects_app/Auth/presentation/screens/new_user_type_screen.dart';
-import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:appointments_projects_app/Appointment/View/Screens/appointment_screen.dart';
 import 'package:appointments_projects_app/Helpers/Navigation/custom_nav_bar.dart';
 import 'package:appointments_projects_app/Home/View/Screens/home_screen.dart';
 import 'package:appointments_projects_app/Profile/View/Screens/profile_screen.dart';
 import 'package:appointments_projects_app/Project/View/Screens/project_screen.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Settings/settings_bloc.dart';
 import 'package:appointments_projects_app/Team/View/Screens/team_screen.dart';
-import 'package:flutter/material.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PagesNavigator extends StatefulWidget {
-  final enUserType userType;
-  final String userId;
-
-  const PagesNavigator({
-    super.key,
-    required this.userType,
-    required this.userId,
-  });
+  const PagesNavigator({super.key});
 
   @override
   State<PagesNavigator> createState() => _PagesNavigatorState();
 }
 
 class _PagesNavigatorState extends State<PagesNavigator> {
-  Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await FirebaseAuth.instance.signOut();
-
-    // Once Firebase has signed out, the protected pages must be removed
-    // even if cleaning up the cached uid fails.
-    bool cleared = false;
-    try {
-      cleared = await prefs.remove('uid');
-    } catch (_) {
-      debugPrint('Could not remove the cached user id.');
-    }
-
-    if (!mounted) return;
-    if (!cleared) {
-      AppSnackBar.warning(context, 'Could not clear saved login data.');
-    }
-
-    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const NewUserTypeScreen()),
-      (route) => false,
-    );
-  }
-
   int _selectedIndex = 0;
   final PageController _pageController = PageController();
 
@@ -61,26 +28,15 @@ class _PagesNavigatorState extends State<PagesNavigator> {
 
   @override
   Widget build(BuildContext context) {
-    final isGuest = widget.userType == enUserType.guest;
-    final signedInUser = FirebaseAuth.instance.currentUser;
+    // Guests have no teams and no projects.
+    final isGuest =
+        context.read<SettingsBloc>().state.userType == enUserType.guest;
+    const List<Widget> teamPages = [TeamScreen(), ProjectScreen()];
     final pages = [
-      HomeScreen(
-        userId: widget.userId,
-        userType: widget.userType,
-        isActive: _selectedIndex == 0,
-        onViewAll: () => _pageController.jumpToPage(1),
-        onViewTeams: isGuest ? null : () => _pageController.jumpToPage(2),
-        onViewProjects: isGuest ? null : () => _pageController.jumpToPage(3),
-        userName: signedInUser?.uid == widget.userId
-            ? signedInUser?.displayName
-            : null,
-      ),
-      AppointmentScreen(userType: widget.userType, userId: widget.userId),
-      if (!isGuest) ...[
-        TeamScreen(userId: widget.userId, userType: widget.userType),
-        ProjectScreen(userId: widget.userId, userType: widget.userType),
-      ],
-      ProfileScreen(userType: widget.userType, onLogout: _logout),
+      const HomeScreen(),
+      const AppointmentScreen(),
+      if (!isGuest) ...teamPages,
+      const ProfileScreen(),
     ];
 
     return Scaffold(

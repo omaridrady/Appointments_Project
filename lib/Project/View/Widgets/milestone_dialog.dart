@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:appointments_projects_app/Helpers/date_label.dart';
+import 'package:appointments_projects_app/models/dto_create_milestone.dart';
 import 'package:appointments_projects_app/models/dto_milestone.dart';
 
-typedef MilestoneDetails = ({
-  String name,
-  String description,
-  DateTime deadLine,
-});
-
-Future<MilestoneDetails?> showMilestoneDialog(
+Future<DtoCreateMilestone?> showMilestoneDialog(
   BuildContext context, {
   DtoMilestone? milestone,
 }) {
-  return showDialog<MilestoneDetails>(
+  return showDialog<DtoCreateMilestone>(
     context: context,
     builder: (_) => _MilestoneForm(milestone: milestone),
   );
@@ -201,11 +196,13 @@ class _MilestoneFormState extends State<_MilestoneForm> {
           ),
           onPressed: isValid
               ? () {
-                  Navigator.of(context).pop<MilestoneDetails>((
-                    name: name.trim(),
-                    description: description.trim(),
-                    deadLine: deadLine!,
-                  ));
+                  Navigator.of(context).pop(
+                    DtoCreateMilestone(
+                      name: name.trim(),
+                      description: description.trim(),
+                      deadLine: deadLine!,
+                    ),
+                  );
                 }
               : null,
           child: Text(editing ? "Save" : "Add phase"),

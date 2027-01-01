@@ -10,6 +10,7 @@ void main() {
       "courseId": 2,
       "courseName": "Mobile Development",
       "profName": "Dr. Ahmad",
+      "profId": "prof-1",
       "minStudentNumber": 2,
       "maxStudentNumber": 4,
       "teamId": null,

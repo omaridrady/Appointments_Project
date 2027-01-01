@@ -10,7 +10,6 @@ class CreateAccountButton extends StatelessWidget {
   final emailController;
   final passwordController;
   final nameController;
-  final TextEditingController? gpaController;
   final int slotDuration;
   final String officLocation;
   final String phone;
@@ -20,7 +19,6 @@ class CreateAccountButton extends StatelessWidget {
     this.emailController,
     this.passwordController,
     required this.nameController,
-    this.gpaController,
     this.slotDuration = 10,
     this.officLocation = "",
     this.phone = "",
@@ -46,8 +44,6 @@ class CreateAccountButton extends StatelessWidget {
                       password: passwordController.text,
                       name: nameController.text.trim(),
                       educationLevel: state.educationalLevel!,
-                      // Already checked to be 0-4 by GpaTextField's validator
-                      gpa: double.parse(gpaController!.text.trim()),
                     ),
                   );
 

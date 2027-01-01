@@ -5,6 +5,7 @@ class AuthState {
   bool isLoading;
   bool isSuccess;
   bool isRegistered;
+  bool isResetEmailSent;
   String? errorMessage;
   String? userId;
   final enUserType userType;
@@ -16,6 +17,7 @@ class AuthState {
     this.userId,
     required this.userType,
     this.isRegistered = false,
+    this.isResetEmailSent = false,
     this.educationalLevel,
   });
 
@@ -25,6 +27,7 @@ class AuthState {
     String? Function()? errorMessage,
     String? userId,
     bool?isRegistered,
+    bool? isResetEmailSent,
     enEducationalLevel? educationLevel
   }) {
     return AuthState(
@@ -34,6 +37,7 @@ class AuthState {
       isSuccess: isSuccess ?? this.isSuccess,
       userType: userType,
       isRegistered: isRegistered ?? this.isRegistered,
+      isResetEmailSent: isResetEmailSent ?? this.isResetEmailSent,
       educationalLevel: educationLevel ?? this.educationalLevel,
     );
   }

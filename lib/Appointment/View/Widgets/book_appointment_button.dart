@@ -6,6 +6,7 @@ import 'package:appointments_projects_app/Appointment/Bloc/appointment_state.dar
 import 'package:appointments_projects_app/Appointment/View/Widgets/booking_purpose_dialog.dart';
 import 'package:appointments_projects_app/Helpers/date_label.dart';
 import 'package:appointments_projects_app/Helpers/en_status.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Settings/settings_bloc.dart';
 import 'package:appointments_projects_app/models/dto_appointment.dart';
 import 'package:appointments_projects_app/models/dto_prof.dart';
 import 'package:appointments_projects_app/models/dto_slots.dart';
@@ -14,24 +15,23 @@ import 'package:appointments_projects_app/models/dto_slots.dart';
 class BookAppointmentButton extends StatelessWidget {
   final DtoProf professor;
   final DtoSlots slot;
-  final String userId;
 
   const BookAppointmentButton({
     super.key,
     required this.professor,
     required this.slot,
-    required this.userId,
   });
 
   Future<void> _confirmBooking(BuildContext context) async {
     final bloc = context.read<AppointmentBloc>(); // read it before the await
-    final details = await showBookingPurposeDialog(
+    final userId = context.read<SettingsBloc>().state.userId!;
+    final purpose = await showBookingPurposeDialog(
       context,
       professor: professor,
       slot: slot,
     );
 
-    if (details == null) return;
+    if (purpose == null) return;
 
     // The API reads startTime, endTime and reason from this body
     // (dtoCreateAppointment) and ignores the other fields.
@@ -41,9 +41,7 @@ class BookAppointmentButton extends StatelessWidget {
           id: 0,
           startTime: slot.startTime,
           endTime: slot.endTime,
-          reason: details.note == null
-              ? details.purpose.label
-              : "${details.purpose.label}: ${details.note}",
+          reason: purpose.label,
           status: enAppointmentStatus.booked,
           profId: professor.id,
           profName: professor.name,

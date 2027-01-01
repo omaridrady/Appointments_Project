@@ -17,6 +17,12 @@ class _GuestLoginScreenState extends State<GuestLoginScreen> {
   final _phoneController = TextEditingController();
 
   @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text("guest")),

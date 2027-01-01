@@ -3,7 +3,6 @@ import 'package:appointments_projects_app/Auth/presentation/bloc/auth_event.dart
 import 'package:appointments_projects_app/Auth/presentation/bloc/auth_state.dart';
 import 'package:appointments_projects_app/Auth/presentation/widget/create_account_button.dart';
 import 'package:appointments_projects_app/Auth/presentation/widget/education_level_drop_list.dart';
-import 'package:appointments_projects_app/Auth/presentation/widget/gpa_text_field.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:appointments_projects_app/Auth/presentation/widget/email_text_field.dart';
 import 'package:appointments_projects_app/Auth/presentation/widget/name_text_field.dart';
@@ -13,7 +12,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:appointments_projects_app/Helpers/app_snack_bar.dart';
 
 class StudentRegisterScreen extends StatefulWidget {
-  const StudentRegisterScreen({super.key});
+  const  StudentRegisterScreen({super.key});
 
   @override
   State<StudentRegisterScreen> createState() => _StudentRegisterScreenState();
@@ -24,8 +23,14 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
-  final _gpaController = TextEditingController();
 
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -131,25 +136,12 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                                 EducationLevelChanged(educationalLevel: val),
                               ),
                             ),
-                            SizedBox(height: 10),
-                            Text(
-                              "GPA",
-                              style: text.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                            SizedBox(height: 10),
-                            GpaTextField(gpaController: _gpaController),
                             SizedBox(height: 20),
                             CreateAccountButton(
                               formKey: _formKey,
                               emailController: _emailController,
                               passwordController: _passwordController,
                               nameController: _nameController,
-                              // The dropdown's validator blocks sign-up while this is null
-
-                              gpaController: _gpaController,
                             ),
                           ],
                         ),

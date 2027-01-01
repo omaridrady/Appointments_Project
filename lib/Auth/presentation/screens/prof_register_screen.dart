@@ -25,6 +25,14 @@ class _ProfRegisterScreenState extends State<ProfRegisterScreen> {
   String _officeLocation = "";
 
   @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _nameController.dispose();
+
+    super.dispose();
+  }
+  @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final color = Theme.of(context).colorScheme;

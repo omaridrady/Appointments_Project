@@ -1,75 +1,108 @@
+import 'package:appointments_projects_app/Helpers/en_status.dart';
+import 'package:appointments_projects_app/Helpers/retry_view.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Settings/settings_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/UserInfo/user_info_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/UserInfo/user_info_event.dart';
+import 'package:appointments_projects_app/Profile/Bloc/UserInfo/user_info_state.dart';
+import 'package:appointments_projects_app/Profile/View/Widgets/profile_panel.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
-import 'package:appointments_projects_app/Profile/View/Widgets/profile_panel.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ProfileInfoCard extends StatelessWidget {
-  final enUserType userType;
+  const ProfileInfoCard({super.key});
 
-  const ProfileInfoCard({super.key, required this.userType});
+  Widget _detail(BuildContext context, IconData icon, String value) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final role = switch (userType) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme;
+    final role = switch (context.read<SettingsBloc>().state.userType!) {
       enUserType.professor => "Professor",
       enUserType.student => "Student",
       enUserType.guest => "Guest",
     };
 
-    return ProfilePanel(child: ProfileIdentityHeader(role: role));
-  }
-}
+    return BlocBuilder<UserInfoBloc, UserInfoState>(
+      builder: (context, state) {
+        final student = state.student;
+        final prof = state.prof;
+        final guest = state.guest;
 
-class ProfileIdentityHeader extends StatelessWidget {
-  final String? name;
-  final String role;
-
-  const ProfileIdentityHeader({super.key, this.name, required this.role});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final displayName = name?.trim() ?? "";
-    final initials = displayName
-        .replaceFirst(RegExp(r'^Dr\.?\s+', caseSensitive: false), '')
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0].toUpperCase())
-        .join();
-
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 28,
-          backgroundColor: colors.primaryContainer,
-          foregroundColor: colors.onPrimaryContainer,
-          child: initials.isEmpty
-              ? const Icon(Icons.person_outline, size: 28)
-              : Text(
-                  initials,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: colors.onPrimaryContainer,
-                  ),
-                ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
+        return ProfilePanel(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                displayName.isEmpty ? role : displayName,
-                style: theme.textTheme.titleMedium,
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: color.primaryContainer,
+                    foregroundColor: color.onPrimaryContainer,
+                    child: const Icon(Icons.person_outline, size: 28),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          state.name ?? role,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        if (state.name != null) ...[
+                          const SizedBox(height: 4),
+                          Text(role, style: theme.textTheme.bodySmall),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              if (displayName.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(role, style: theme.textTheme.bodySmall),
+              if (state.status == enStatus.failure)
+                RetryView(
+                  message: state.errorMessage ?? "Failed to load your profile",
+                  onRetry: () =>
+                      context.read<UserInfoBloc>().add(LoadUserInfo()),
+                ),
+              if (state.status == enStatus.loading) ...[
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(),
               ],
+              if (student != null) ...[
+                _detail(
+                  context,
+                  Icons.school_outlined,
+                  student.educationLevel.name,
+                ),
+                _detail(context, Icons.grade_outlined, "GPA ${student.gpa}"),
+              ],
+              if (prof != null)
+                _detail(
+                  context,
+                  Icons.location_on_outlined,
+                  prof.officeLocation,
+                ),
+              if (guest != null)
+                _detail(context, Icons.phone_outlined, guest.phone),
             ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }

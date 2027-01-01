@@ -1,73 +1,46 @@
+import 'package:appointments_projects_app/Profile/Bloc/UserInfo/user_info_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/UserInfo/user_info_state.dart';
+import 'package:appointments_projects_app/Profile/View/Widgets/profile_panel.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-// Design only for now: the slot duration isn't connected to the API yet.
+/// How long each appointment of the professor is.
+/// It can't be changed here: the API has no method to edit it.
 class SlotDurationCard extends StatelessWidget {
   const SlotDurationCard({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = theme.colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      color: color.primaryContainer,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.schedule_outlined,
-                  color: color.onPrimaryContainer,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Text(
+    return BlocBuilder<UserInfoBloc, UserInfoState>(
+      builder: (context, state) {
+        final prof = state.prof;
+        if (prof == null) return const SizedBox.shrink();
+
+        return ProfilePanel(
+          child: Row(
+            children: [
+              Icon(
+                Icons.schedule_outlined,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
                   "Slot duration",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: color.onPrimaryContainer,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: theme.textTheme.titleMedium,
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    "Not available",
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: color.onPrimaryContainer,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: null,
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  child: const Text("Change"),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+              ),
+              Text(
+                "${prof.slotDuration} minutes",
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

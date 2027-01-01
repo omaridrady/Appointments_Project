@@ -16,14 +16,13 @@ enum BookingPurpose {
   final String label;
 }
 
-typedef BookingDetails = ({BookingPurpose purpose, String? note});
-
-Future<BookingDetails?> showBookingPurposeDialog(
+/// Returns the chosen purpose, or null if the user cancelled.
+Future<BookingPurpose?> showBookingPurposeDialog(
   BuildContext context, {
   required DtoProf professor,
   required DtoSlots slot,
 }) {
-  return showDialog<BookingDetails>(
+  return showDialog<BookingPurpose>(
     context: context,
     builder: (_) => _BookingForm(professor: professor, slot: slot),
   );
@@ -41,7 +40,6 @@ class _BookingForm extends StatefulWidget {
 
 class _BookingFormState extends State<_BookingForm> {
   BookingPurpose? purpose;
-  String note = "";
 
   @override
   Widget build(BuildContext context) {
@@ -152,27 +150,6 @@ class _BookingFormState extends State<_BookingForm> {
                 setState(() => purpose = value);
               },
             ),
-
-            const SizedBox(height: 14),
-
-            Text(
-              purpose == BookingPurpose.other
-                  ? "Meeting reason *"
-                  : "Notes (optional)",
-              style: theme.textTheme.titleSmall,
-            ),
-
-            const SizedBox(height: 6),
-
-            TextField(
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: "Add details...",
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (value) => setState(() => note = value),
-            ),
           ],
         ),
       ),
@@ -185,18 +162,9 @@ class _BookingFormState extends State<_BookingForm> {
         ),
 
         FilledButton(
-          onPressed:
-              purpose == null ||
-                  (purpose == BookingPurpose.other && note.trim().isEmpty)
+          onPressed: purpose == null
               ? null
-              : () {
-                  final trimmed = note.trim();
-
-                  Navigator.of(context).pop<BookingDetails>((
-                    purpose: purpose!,
-                    note: trimmed.isEmpty ? null : trimmed,
-                  ));
-                },
+              : () => Navigator.of(context).pop(purpose),
           child: const Text("Confirm booking"),
         ),
       ],

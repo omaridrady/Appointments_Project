@@ -79,15 +79,39 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
     });
 
-    on<ResetPassword>((event, emit) {
-      FirebaseAuth.instance.sendPasswordResetEmail(email: event.email);
+    on<ResetPassword>((event, emit) async {
+      emit(
+        state.copyWith(
+          isLoading: true,
+          errorMessage: () => null,
+          isResetEmailSent: false,
+        ),
+      );
+      try {
+        await FirebaseAuth.instance.sendPasswordResetEmail(email: event.email);
+        emit(state.copyWith(isLoading: false, isResetEmailSent: true));
+      } on FirebaseAuthException catch (e) {
+        String error = "An error occurred";
+
+        if (e.code == 'user-not-found') {
+          error = "No account found with this email";
+        } else if (e.code == 'invalid-email') {
+          error = "Invalid email format";
+        } else if (e.code == 'too-many-requests') {
+          error = "Too many attempts. Please try again later";
+        } else if (e.code == 'network-request-failed') {
+          error = "Network error. Please check your internet connection";
+        } else {
+          error = e.message ?? "Could not send the email";
+        }
+        emit(state.copyWith(errorMessage: () => error, isLoading: false));
+      }
     });
     on<RegisterStudent>((event, emit) async {
       emit(state.copyWith(isLoading: true, isRegistered: false));
       DtoStudent student = DtoStudent(
         name: event.name,
         educationLevel: event.educationLevel,
-        gpa: event.gpa,
       );
       try {
         await UserService.addStudent(

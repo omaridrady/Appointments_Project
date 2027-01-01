@@ -4,9 +4,7 @@ import 'package:appointments_projects_app/Appointment/Bloc/professor_bloc.dart';
 import 'package:appointments_projects_app/Appointment/View/Widgets/professor_search_container.dart';
 
 class NewAppointmentScreen extends StatelessWidget {
-  final String userId;
-
-  const NewAppointmentScreen({super.key, required this.userId});
+  const NewAppointmentScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +26,7 @@ class NewAppointmentScreen extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ProfessorSearchContainer(userId: userId),
+            child: const ProfessorSearchContainer(),
           ),
         ),
       ),

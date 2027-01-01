@@ -24,24 +24,24 @@ class AppointmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final start = appointment.startTime.toLocal();
-    final end = appointment.endTime.toLocal();
 
-    String time(DateTime date) =>
-        TimeOfDay.fromDateTime(date).format(context).toLowerCase();
+    String time(DateTime date) => MaterialLocalizations.of(
+      context,
+    ).formatTimeOfDay(TimeOfDay.fromDateTime(date)).toLowerCase();
 
     // The professor sees who booked; the student or guest sees the professor.
     final student = appointment.student;
     final guest = appointment.guest;
     final visitorName = student?.name ?? guest?.name ?? "Unknown visitor";
     final name = (showAttendee ? visitorName : appointment.profName).trim();
-    final prefix = RegExp(r'^Dr\.?\s+', caseSensitive: false);
-    final displayName = showAttendee || prefix.hasMatch(name) || name.isEmpty
+
+    // Some professors write "Dr." in their name, so it isn't added twice.
+    final title = RegExp(r'^Dr\.?\s+', caseSensitive: false);
+    final displayName = showAttendee || name.isEmpty || title.hasMatch(name)
         ? name
         : "Dr. $name";
-
     final initials = name
-        .replaceFirst(prefix, "")
+        .replaceFirst(title, "")
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .take(2)
@@ -87,24 +87,16 @@ class AppointmentCard extends StatelessWidget {
                       if (showAttendee && guest != null)
                         Text("Guest, ${guest.phone}", style: text.bodySmall),
                       Text(appointment.reason, style: text.bodySmall),
-                      if (appointment.note?.trim().isNotEmpty ?? false) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          appointment.note!,
-                          style: text.bodySmall?.copyWith(
-                            color: color.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            Text(dateLabel(start, short: true), style: text.bodySmall),
-            const SizedBox(height: 4),
-            Text("${time(start)} – ${time(end)}", style: text.titleMedium),
+            Text(
+              "${dateLabel(appointment.startTime, short: true)}, ${time(appointment.startTime)} - ${time(appointment.endTime)}",
+              style: text.titleMedium,
+            ),
             if (appointment.officeLocation.isNotEmpty) ...[
               const SizedBox(height: 5),
               Row(

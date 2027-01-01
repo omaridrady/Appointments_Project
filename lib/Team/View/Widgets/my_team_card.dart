@@ -1,134 +1,132 @@
-import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/confirm_dialog.dart';
+import 'package:appointments_projects_app/Helpers/en_status.dart';
+import 'package:appointments_projects_app/Helpers/retry_view.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Settings/settings_bloc.dart';
+import 'package:appointments_projects_app/Team/Bloc/team_bloc.dart';
+import 'package:appointments_projects_app/Team/Bloc/team_event.dart';
+import 'package:appointments_projects_app/Team/Bloc/team_state.dart';
+import 'package:appointments_projects_app/Team/View/Screens/member_search_screen.dart';
+import 'package:appointments_projects_app/models/dto_student_project.dart';
 import 'package:appointments_projects_app/models/dto_team.dart';
 import 'package:appointments_projects_app/models/dto_team_member.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 enum _MemberAction { changeLeader, removeMember }
 
+/// The team of the selected course. It is hidden when the student has no team.
 class MyTeamCard extends StatelessWidget {
-  final DtoTeam team;
-  final String userId;
-
-  final VoidCallback? onFindMember;
-  final VoidCallback? onLeaveTeam;
-  final ValueChanged<DtoTeamMember>? onRemoveMember;
-  final ValueChanged<DtoTeamMember>? onChangeLeader;
-
-  final bool isBusy;
-
-  const MyTeamCard({
-    super.key,
-    required this.team,
-    required this.userId,
-    this.onFindMember,
-    this.onLeaveTeam,
-    this.onRemoveMember,
-    this.onChangeLeader,
-    this.isBusy = false,
-  });
-
-  Future<bool> _confirmAction(
-    BuildContext context, {
-    required String title,
-    required String message,
-    required String actionLabel,
-    bool destructive = false,
-  }) async {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        backgroundColor: colors.surfaceContainer,
-        surfaceTintColor: Colors.transparent,
-        title: Text(
-          title,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text("Cancel"),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: destructive ? colors.error : colors.primary,
-              foregroundColor: destructive ? colors.onError : colors.onPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(actionLabel),
-          ),
-        ],
-      ),
-    );
-
-    return confirmed ?? false;
-  }
+  const MyTeamCard({super.key});
 
   Future<void> _handleMemberAction(
     BuildContext context,
+    DtoTeam team,
     DtoTeamMember member,
     _MemberAction action,
   ) async {
+    final bloc = context.read<TeamBloc>(); // read it before the await
+
     switch (action) {
       case _MemberAction.changeLeader:
-        final confirmed = await _confirmAction(
+        final confirmed = await showConfirmDialog(
           context,
           title: "Change team leader?",
           message:
               "Transfer leadership to ${member.name}? You will become a regular member.",
           actionLabel: "Transfer",
+          destructive: false,
+        );
+        if (!confirmed) return;
+
+        bloc.add(
+          ChangeTeamLeader(teamId: team.id, newLeaderId: member.studentId),
         );
 
-        if (confirmed && context.mounted) {
-          onChangeLeader?.call(member);
-        }
-
-        break;
-
       case _MemberAction.removeMember:
-        final confirmed = await _confirmAction(
+        final confirmed = await showConfirmDialog(
           context,
           title: "Remove member?",
           message:
               "Are you sure you want to remove ${member.name} from the team?",
           actionLabel: "Remove",
-          destructive: true,
         );
+        if (!confirmed) return;
 
-        if (confirmed && context.mounted) {
-          onRemoveMember?.call(member);
-        }
-
-        break;
+        bloc.add(
+          RemoveTeamMember(teamId: team.id, studentId: member.studentId),
+        );
     }
   }
 
-  Future<void> _leaveTeam(BuildContext context) async {
-    final confirmed = await _confirmAction(
+  Future<void> _leaveTeam(BuildContext context, DtoTeam team) async {
+    final bloc = context.read<TeamBloc>(); // read it before the await
+    final confirmed = await showConfirmDialog(
       context,
       title: "Leave team?",
       message: team.members.length == 1
           ? "You are the only member. Leaving will delete this team if permitted."
           : "Are you sure you want to leave ${team.name}?",
       actionLabel: "Leave",
-      destructive: true,
     );
+    if (!confirmed) return;
 
-    if (confirmed && context.mounted) {
-      onLeaveTeam?.call();
-    }
+    bloc.add(LeaveTeam(teamId: team.id));
+  }
+
+  void _findMembers(
+    BuildContext context,
+    DtoStudentProject project,
+    DtoTeam team,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MemberSearchScreen(
+          courseId: project.courseId,
+          profId: project.profId,
+          team: team,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final userId = context.read<SettingsBloc>().state.userId!;
+
+    return BlocBuilder<TeamBloc, TeamState>(
+      builder: (context, state) {
+        final project = state.selectedProject;
+        final team = state.team;
+
+        if (project == null || project.teamId == null) {
+          return const SizedBox.shrink();
+        }
+        if (team == null) {
+          return state.selectStatus == enStatus.failure
+              ? RetryView(
+                  message: state.errorMessage ?? "Failed to load team",
+                  onRetry: () => context.read<TeamBloc>().add(
+                    SelectProject(project: project),
+                  ),
+                )
+              : const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+        }
+
+        return _teamCard(context, project, team, userId, state.isBusy);
+      },
+    );
+  }
+
+  Widget _teamCard(
+    BuildContext context,
+    DtoStudentProject project,
+    DtoTeam team,
+    String userId,
+    bool isBusy,
+  ) {
     final theme = Theme.of(context);
     final color = theme.colorScheme;
     final text = theme.textTheme;
@@ -185,10 +183,7 @@ class MyTeamCard extends StatelessWidget {
               final isLeader = member.studentId == team.leaderId;
               final isCurrentUser = member.studentId == userId;
 
-              final canManageMember =
-                  isTeamLeader &&
-                  !isCurrentUser &&
-                  (onRemoveMember != null || onChangeLeader != null);
+              final canManageMember = isTeamLeader && !isCurrentUser;
 
               final initials = member.name
                   .trim()
@@ -262,24 +257,22 @@ class MyTeamCard extends StatelessWidget {
                           icon: const Icon(Icons.more_vert),
 
                           onSelected: (action) {
-                            _handleMemberAction(context, member, action);
+                            _handleMemberAction(context, team, member, action);
                           },
 
                           itemBuilder: (_) => [
-                            if (onChangeLeader != null)
-                              const PopupMenuItem(
-                                value: _MemberAction.changeLeader,
-                                child: Text("Make team leader"),
-                              ),
+                            const PopupMenuItem(
+                              value: _MemberAction.changeLeader,
+                              child: Text("Make team leader"),
+                            ),
 
-                            if (onRemoveMember != null)
-                              PopupMenuItem(
-                                value: _MemberAction.removeMember,
-                                child: Text(
-                                  "Remove member",
-                                  style: TextStyle(color: color.error),
-                                ),
+                            PopupMenuItem(
+                              value: _MemberAction.removeMember,
+                              child: Text(
+                                "Remove member",
+                                style: TextStyle(color: color.error),
                               ),
+                            ),
                           ],
                         )
                       : null,
@@ -319,42 +312,36 @@ class MyTeamCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: isBusy ? null : onFindMember,
+                  onPressed: isBusy
+                      ? null
+                      : () => _findMembers(context, project, team),
                   icon: const Icon(Icons.person_search_outlined),
                   label: const Text("Find members"),
                 ),
               ),
-
-              if (onFindMember == null)
-                Text(
-                  "Member search is currently unavailable.",
-                  style: text.bodySmall,
-                ),
             ],
 
-            if (onLeaveTeam != null) ...[
-              const SizedBox(height: 8),
+            const SizedBox(height: 8),
 
+            Center(
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: color.error),
+                onPressed: isBusy || mustTransferLeadership
+                    ? null
+                    : () => _leaveTeam(context, team),
+                icon: const Icon(Icons.logout),
+                label: const Text("Leave team"),
+              ),
+            ),
+
+            if (mustTransferLeadership)
               Center(
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: color.error),
-                  onPressed: isBusy || mustTransferLeadership
-                      ? null
-                      : () => _leaveTeam(context),
-                  icon: const Icon(Icons.logout),
-                  label: const Text("Leave team"),
+                child: Text(
+                  "Transfer leadership before leaving the team.",
+                  style: text.bodySmall,
+                  textAlign: TextAlign.center,
                 ),
               ),
-
-              if (mustTransferLeadership)
-                Center(
-                  child: Text(
-                    "Transfer leadership before leaving the team.",
-                    style: text.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-            ],
 
             if (isBusy) ...[
               const SizedBox(height: 12),

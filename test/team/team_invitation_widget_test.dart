@@ -1,75 +1,48 @@
+import 'package:appointments_projects_app/Team/View/Screens/member_search_screen.dart';
+import 'package:appointments_projects_app/models/dto_team.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:appointments_projects_app/Team/View/Widgets/student_card.dart';
-import 'package:appointments_projects_app/models/dto_student_search.dart';
-
-final student = DtoStudentSearch.fromJson({
-  "id": "student-2",
-  "name": "Sara",
-  "skills": [
-    {"id": 1, "name": "Flutter"},
-  ],
-});
-
-Future<void> pumpCard(WidgetTester tester, StudentCard card) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(body: SingleChildScrollView(child: card)),
-    ),
-  );
-}
-
-Finder inviteButton() {
-  return find.byWidgetPredicate((widget) => widget is OutlinedButton);
-}
+import '../helpers.dart';
 
 void main() {
-  testWidgets('Student card has exactly one working Invite button', (
+  testWidgets('Both tabs work, and Invite is disabled after sending', (
     tester,
   ) async {
-    int inviteCalls = 0;
+    final api = FakeApi()
+      ..on("GET /TeamInvitation/request/course/2/prof/prof-1", [
+        requestJson(id: 6, studentId: "student-2", name: "Sara"),
+      ])
+      ..on("GET /TeamInvitation/search/course/2/prof/prof-1", [
+        studentJson("student-2", "Sara"),
+      ])
+      ..on(
+        "POST /TeamInvitation/team/10/leader/student-1/student/student-2",
+        invitationJson(1),
+      );
+    await api.run(() async {
+      await pumpScreen(
+        tester,
+        MemberSearchScreen(
+          courseId: 2,
+          profId: "prof-1",
+          team: DtoTeam.fromJson(teamJson(members: ["student-1"])),
+        ),
+      );
+      expect(find.text("Sara"), findsOneWidget);
+      expect(find.text("Looking for a team"), findsOneWidget);
+      expect(find.text("Flutter"), findsOneWidget);
 
-    await pumpCard(
-      tester,
-      StudentCard(student: student, onInvite: () => inviteCalls++),
-    );
+      await tap(tester, find.text("Invite"));
+      // On the button and in the snack bar.
+      expect(find.text("Invitation sent"), findsNWidgets(2));
+      expect(find.text("Invite"), findsNothing);
 
-    expect(find.text("Invite"), findsOneWidget);
-    expect(inviteButton(), findsOneWidget);
-
-    await tester.tap(find.text("Invite"));
-    await tester.pumpAndSettle();
-
-    expect(inviteCalls, 1);
-  });
-
-  testWidgets('Invitation button is disabled while sending and after success', (
-    tester,
-  ) async {
-    await pumpCard(
-      tester,
-      StudentCard(
-        student: student,
-        isInviting: true,
-        invitationBusy: true,
-        onInvite: () {},
-      ),
-    );
-
-    expect(find.text("Sending..."), findsOneWidget);
-    expect(inviteButton(), findsOneWidget);
-
-    expect(tester.widget<OutlinedButton>(inviteButton()).onPressed, isNull);
-
-    await pumpCard(
-      tester,
-      StudentCard(student: student, invitationSent: true, onInvite: () {}),
-    );
-
-    expect(find.text("Invitation sent"), findsOneWidget);
-    expect(inviteButton(), findsOneWidget);
-
-    expect(tester.widget<OutlinedButton>(inviteButton()).onPressed, isNull);
+      await tap(tester, find.text("Search students"));
+      await tester.enterText(find.byType(TextField), "Sa");
+      await settle(tester);
+      expect(find.text("Sara"), findsOneWidget);
+      expect(find.text("Invite"), findsNothing);
+    });
   });
 }

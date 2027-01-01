@@ -10,6 +10,14 @@ class ApiError implements Exception {
     http.Response response, {
     String? conflictMessage,
   }) {
+    // For 400 and 409 the API explains the reason in plain text, so show it.
+    // ASP.NET's own validation errors are JSON, those aren't for the user.
+    final body = response.body.trim();
+    final hasReason = response.statusCode == 400 || response.statusCode == 409;
+    if (hasReason && body.isNotEmpty && !body.startsWith('{')) {
+      return ApiError(body);
+    }
+
     return ApiError(switch (response.statusCode) {
       400 => "Check the details and try again.",
       401 => "Please sign in again.",

@@ -1,24 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:appointments_projects_app/Helpers/en_status.dart';
+import 'package:appointments_projects_app/Team/Bloc/member_search_bloc.dart';
+import 'package:appointments_projects_app/Team/Bloc/member_search_event.dart';
+import 'package:appointments_projects_app/Team/Bloc/member_search_state.dart';
 import 'package:appointments_projects_app/models/dto_student_search.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class StudentCard extends StatelessWidget {
   final DtoStudentSearch student;
-  final String? message;
+  final String? message; // only for the students who posted a request
 
-  final VoidCallback? onInvite;
-  final bool invitationSent;
-  final bool isInviting;
-  final bool invitationBusy;
-
-  const StudentCard({
-    super.key,
-    required this.student,
-    this.message,
-    this.onInvite,
-    this.invitationSent = false,
-    this.isInviting = false,
-    this.invitationBusy = false,
-  });
+  const StudentCard({super.key, required this.student, this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -80,44 +72,44 @@ class StudentCard extends StatelessWidget {
                     .toList(),
               ),
 
-            if (onInvite != null) ...[
-              const SizedBox(height: 12),
+            const SizedBox(height: 12),
 
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+            BlocBuilder<MemberSearchBloc, MemberSearchState>(
+              builder: (context, state) {
+                final isInvited = state.invitedIds.contains(student.id);
+                final isInviting = state.invitingId == student.id;
+                final isBusy = state.inviteStatus == enStatus.loading;
+
+                return SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
+                    onPressed: isInvited || isBusy
+                        ? null
+                        : () => context.read<MemberSearchBloc>().add(
+                            InviteStudent(studentId: student.id),
+                          ),
+                    icon: isInviting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            isInvited
+                                ? Icons.check_circle_outline
+                                : Icons.person_add_outlined,
+                          ),
+                    label: Text(isInvited ? "Invitation sent" : "Invite"),
                   ),
-                  onPressed: invitationSent || invitationBusy || isInviting
-                      ? null
-                      : onInvite,
-
-                  icon: isInviting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(
-                          invitationSent
-                              ? Icons.check_circle_outline
-                              : Icons.person_add_outlined,
-                        ),
-
-                  label: Text(
-                    invitationSent
-                        ? "Invitation sent"
-                        : isInviting
-                        ? "Sending..."
-                        : "Invite",
-                  ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ],
         ),
       ),

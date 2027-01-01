@@ -16,13 +16,8 @@ import 'package:appointments_projects_app/models/dto_slots.dart';
 // passes it with BlocProvider.value (see professor_search_container.dart).
 class BookOfficeHoursScreen extends StatefulWidget {
   final DtoProf professor;
-  final String userId;
 
-  const BookOfficeHoursScreen({
-    super.key,
-    required this.professor,
-    required this.userId,
-  });
+  const BookOfficeHoursScreen({super.key, required this.professor});
 
   @override
   State<BookOfficeHoursScreen> createState() => _BookOfficeHoursScreenState();
@@ -130,7 +125,6 @@ class _BookOfficeHoursScreenState extends State<BookOfficeHoursScreen> {
                 BookAppointmentButton(
                   professor: widget.professor,
                   slot: _selectedSlot!,
-                  userId: widget.userId,
                 ),
               ],
             ],

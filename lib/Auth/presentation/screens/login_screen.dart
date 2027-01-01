@@ -13,6 +13,12 @@ import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_date
 import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_event.dart';
 import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_bloc.dart';
 import 'package:appointments_projects_app/Profile/Bloc/OfficeHours/office_hours_event.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Settings/settings_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Settings/settings_event.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Skills/skills_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/Skills/skills_event.dart';
+import 'package:appointments_projects_app/Profile/Bloc/UserInfo/user_info_bloc.dart';
+import 'package:appointments_projects_app/Profile/Bloc/UserInfo/user_info_event.dart';
 import 'package:appointments_projects_app/models/user_type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,7 +32,6 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // 1. Create a GlobalKey to identify the Form
   final _formKey = GlobalKey<FormState>();
 
   final _emailController = TextEditingController();
@@ -53,38 +58,50 @@ class _LoginScreenState extends State<LoginScreen> {
           }
 
           if (state.isSuccess) {
+            // The pages read the user from the SettingsBloc.
+            context.read<SettingsBloc>().add(
+              SetUser(userId: state.userId!, userType: state.userType),
+            );
+
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(
                 builder: (context) {
-                  // Only professors have office hours and blocked dates.
-
+                  // Only professors have office hours and blocked dates,
+                  // and only students have skills.
                   return MultiBlocProvider(
                     providers: [
                       BlocProvider<AppointmentBloc>(
-                        create: (context) =>
-                            AppointmentBloc(
-                              uid: state.userId!,
-                              userType: state.userType,
-                            )..add(LoadAppointments()),
+                        create: (context) => AppointmentBloc(
+                          uid: state.userId!,
+                          userType: state.userType,
+                        )..add(LoadAppointments()),
+                      ),
+                      BlocProvider<UserInfoBloc>(
+                        create: (context) => UserInfoBloc(
+                          uid: state.userId!,
+                          userType: state.userType,
+                        )..add(LoadUserInfo()),
                       ),
                       if (state.userType == enUserType.professor) ...[
                         BlocProvider<OfficeHoursBloc>(
                           create: (context) =>
-                              OfficeHoursBloc(uId: state.userId!)
+                              OfficeHoursBloc(uid: state.userId!)
                                 ..add(LoadOfficeHours()),
                         ),
                         BlocProvider<BlockedDatesBloc>(
                           create: (context) =>
-                              BlockedDatesBloc(uId: state.userId!)
+                              BlockedDatesBloc(uid: state.userId!)
                                 ..add(LoadBlockedDates()),
                         ),
                       ],
+                      if (state.userType == enUserType.student)
+                        BlocProvider<SkillsBloc>(
+                          create: (context) =>
+                              SkillsBloc(uid: state.userId!)..add(LoadSkills()),
+                        ),
                     ],
-                    child: PagesNavigator(
-                      userType: state.userType,
-                      userId: state.userId!,
-                    ),
+                    child: const PagesNavigator(),
                   );
                 },
               ),

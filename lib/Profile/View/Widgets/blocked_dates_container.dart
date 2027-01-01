@@ -1,4 +1,5 @@
 import 'package:appointments_projects_app/Helpers/en_status.dart';
+import 'package:appointments_projects_app/Helpers/retry_view.dart';
 import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_bloc.dart';
 import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_event.dart';
 import 'package:appointments_projects_app/Profile/Bloc/BlockedDates/blocked_dates_state.dart';
@@ -36,6 +37,8 @@ class BlockedDatesContainer extends StatelessWidget {
   static bool _isBlocked(List<DtoBlockedDate> blockedDates, DateTime day) =>
       blockedDates.any((b) => _sameDay(b.date, day));
 
+  // The errors from add and delete are shown by the listeners in
+  // profile_screen.dart.
   Future<void> _pickDate(
     BuildContext context,
     List<DtoBlockedDate> blockedDates,
@@ -127,10 +130,10 @@ class BlockedDatesContainer extends StatelessWidget {
     return BlocBuilder<BlockedDatesBloc, BlockedDatesState>(
       builder: (context, state) {
         final blockedDates = state.blockedDates;
-        // One status for load, add and delete: the big spinner only shows while
-        // there is nothing to show yet, so adding/deleting keeps the list visible.
-        final bool isBusy = state.status == enStatus.loading;
-        final bool isLoading = isBusy && blockedDates.isEmpty;
+
+        final bool isBusy = state.isBusy;
+        final bool isLoading = state.status == enStatus.loading;
+        final bool isAdding = state.addStatus == enStatus.loading;
 
         // Same card style as the other profile cards (office hours, slot duration).
         return ProfilePanel(
@@ -145,7 +148,13 @@ class BlockedDatesContainer extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              if (isLoading)
+              if (state.status == enStatus.failure)
+                RetryView(
+                  message: state.errorMessage ?? "Failed to load blocked dates",
+                  onRetry: () =>
+                      context.read<BlockedDatesBloc>().add(LoadBlockedDates()),
+                )
+              else if (isLoading)
                 const Center(child: CircularProgressIndicator())
               else if (blockedDates.isEmpty)
                 Center(
@@ -212,7 +221,7 @@ class BlockedDatesContainer extends StatelessWidget {
                   onPressed: isBusy
                       ? null
                       : () => _pickDate(context, blockedDates),
-                  icon: isBusy
+                  icon: isAdding
                       ? const SizedBox(
                           height: 18,
                           width: 18,

@@ -4,12 +4,10 @@ class LoadMemberRequests extends MemberSearchEvent {}
 
 class SearchMembers extends MemberSearchEvent {
   final String name;
-
   SearchMembers({required this.name});
 }
 
-class SendInvitationToStudent extends MemberSearchEvent {
+class InviteStudent extends MemberSearchEvent {
   final String studentId;
-
-  SendInvitationToStudent({required this.studentId});
+  InviteStudent({required this.studentId});
 }

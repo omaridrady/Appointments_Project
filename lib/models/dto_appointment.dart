@@ -8,7 +8,6 @@ enum enAppointmentStatus { booked, cancelled, attended, noShow }
 /// professor fields, dtoGetProfAppointment has the student or the guest.
 ///
 /// Field names match the API's JSON, so fromJson/toJson use them directly.
-/// note is app-only for now (the API doesn't have it yet).
 class DtoAppointment {
   final int id;
   final DateTime startTime;
@@ -24,8 +23,6 @@ class DtoAppointment {
   final DtoStudent? student;
   final DtoGuest? guest;
 
-  final String? note;
-
   DtoAppointment({
     required this.id,
     required this.startTime,
@@ -38,7 +35,6 @@ class DtoAppointment {
     required this.officeLocation,
     this.student,
     this.guest,
-    this.note,
   });
 
   DtoAppointment withStatus(
@@ -57,7 +53,6 @@ class DtoAppointment {
       officeLocation: officeLocation,
       student: student,
       guest: guest,
-      note: note,
     );
   }
 
@@ -75,7 +70,6 @@ class DtoAppointment {
         ? null
         : DtoStudent.fromJson(json["student"]),
     guest: json["guest"] == null ? null : DtoGuest.fromJson(json["guest"]),
-    note: json["note"],
   );
 
   Map<String, dynamic> toJson() => {
@@ -88,6 +82,5 @@ class DtoAppointment {
     "profId": profId,
     "profName": profName,
     "officeLocation": officeLocation,
-    if (note != null) "note": note,
   };
 }

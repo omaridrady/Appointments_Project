@@ -1,193 +1,69 @@
-import 'dart:convert';
-
-import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-
 import 'package:appointments_projects_app/Helpers/en_status.dart';
 import 'package:appointments_projects_app/Team/Bloc/received_invitations_bloc.dart';
 import 'package:appointments_projects_app/Team/Bloc/received_invitations_event.dart';
-import 'package:appointments_projects_app/Team/Bloc/received_invitations_state.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-Map<String, dynamic> invitationJson(int id, int courseId) {
-  return {
-    "id": id,
-    "teamId": id,
-    "courseId": courseId,
-    "teamName": "Team $id",
-    "courseName": courseId == 1 ? "Graduation Project" : "Mobile Development",
-    "leaderName": "Lina",
-    "status": "pending",
-    "createdAt": "2026-12-28T10:00:00.000",
-  };
-}
-
-final invitationsJson = [
-  invitationJson(1, 1),
-  invitationJson(2, 1),
-  invitationJson(3, 2),
-];
-
-final teamJson = {
-  "id": 1,
-  "name": "Team 1",
-  "projectId": 1,
-  "courseName": "Graduation Project",
-  "profName": "Dr. Ahmad",
-  "leaderId": "student-1",
-  "minStudentNumber": 2,
-  "maxStudentNumber": 4,
-  "members": [
-    {"studentId": "student-1", "name": "Lina"},
-    {"studentId": "student-2", "name": "Sara"},
-  ],
-};
-
-http.Response jsonResponse(Object data, int status) {
-  return http.Response(
-    jsonEncode(data),
-    status,
-    headers: {"Content-Type": "application/json"},
-  );
-}
-
-Future<ReceivedInvitationsState> dispatch(
-  ReceivedInvitationsBloc bloc,
-  ReceivedInvitationsEvent event,
-  bool Function(ReceivedInvitationsState) condition,
-) {
-  final result = bloc.stream
-      .firstWhere(condition)
-      .timeout(const Duration(seconds: 5));
-
-  bloc.add(event);
-
-  return result;
-}
-
-Future<void> loadInvitations(ReceivedInvitationsBloc bloc) async {
-  await dispatch(
-    bloc,
-    LoadReceivedInvitations(),
-    (state) => state.status == enStatus.success,
-  );
-}
+import '../helpers.dart';
 
 void main() {
-  test(
-    'Accepting an invitation joins the team and removes same-course invitations',
-    () async {
-      await http.runWithClient(
-        () async {
-          final bloc = ReceivedInvitationsBloc(uid: "student-2");
-
-          try {
-            await loadInvitations(bloc);
-
-            expect(bloc.state.invitations.length, 3);
-
-            await dispatch(
-              bloc,
-              AcceptReceivedInvitation(id: 1),
-              (state) => state.actionStatus == enStatus.success,
-            );
-
-            expect(bloc.state.acceptedTeam?.id, 1);
-            expect(bloc.state.acceptedTeam?.members.length, 2);
-
-            expect(bloc.state.invitations.map((item) => item.id), [3]);
-
-            expect(bloc.state.processingInvitationId, isNull);
-          } finally {
-            await bloc.close();
-          }
-        },
-        () => MockClient((request) async {
-          if (request.method == "GET" &&
-              request.url.path == "/api/TeamInvitation/student/student-2") {
-            return jsonResponse(invitationsJson, 200);
-          }
-
-          if (request.method == "PATCH" &&
-              request.url.path ==
-                  "/api/TeamInvitation/1/student/student-2/accept") {
-            return jsonResponse(teamJson, 200);
-          }
-
-          return http.Response("Unexpected request", 404);
-        }),
-      );
-    },
-  );
-
-  test('Declining removes only the selected invitation', () async {
-    await http.runWithClient(
-      () async {
-        final bloc = ReceivedInvitationsBloc(uid: "student-2");
-
-        try {
-          await loadInvitations(bloc);
-
-          await dispatch(
-            bloc,
-            DeclineReceivedInvitation(id: 1),
-            (state) => state.actionStatus == enStatus.success,
-          );
-
-          expect(bloc.state.acceptedTeam, isNull);
-
-          expect(bloc.state.invitations.map((item) => item.id), [2, 3]);
-        } finally {
-          await bloc.close();
-        }
-      },
-      () => MockClient((request) async {
-        if (request.method == "GET" &&
-            request.url.path == "/api/TeamInvitation/student/student-2") {
-          return jsonResponse(invitationsJson, 200);
-        }
-
-        if (request.method == "PATCH" &&
-            request.url.path ==
-                "/api/TeamInvitation/1/student/student-2/decline") {
-          return http.Response("", 204);
-        }
-
-        return http.Response("Unexpected request", 404);
-      }),
+  Future<ReceivedInvitationsBloc> open() async {
+    final bloc = ReceivedInvitationsBloc(uid: "student-1");
+    await dispatch(
+      bloc,
+      LoadInvitations(),
+      (s) => s.status == enStatus.success,
     );
+    return bloc;
+  }
+
+  FakeApi api() => FakeApi()
+    ..on("GET /TeamInvitation/student/student-1", [
+      invitationJson(1),
+      invitationJson(2),
+      invitationJson(3, courseId: 4),
+    ]);
+
+  test('Accepting removes the invitations of the same course', () async {
+    final fake = api()
+      ..on("PATCH /TeamInvitation/1/student/student-1/accept", teamJson());
+    await fake.run(() async {
+      final state = await dispatch(
+        await open(),
+        AcceptInvitation(id: 1),
+        (s) => s.acceptStatus == enStatus.success,
+      );
+      expect(state.acceptedTeam!.id, 10);
+      expect(state.invitations.single.id, 3);
+      expect(state.declineStatus, enStatus.initial);
+    });
   });
 
-  test('Failed acceptance preserves pending invitations', () async {
-    await http.runWithClient(
-      () async {
-        final bloc = ReceivedInvitationsBloc(uid: "student-2");
+  test('Declining removes only one invitation', () async {
+    final fake = api()
+      ..on("PATCH /TeamInvitation/2/student/student-1/decline", "", 204);
+    await fake.run(() async {
+      final state = await dispatch(
+        await open(),
+        DeclineInvitation(id: 2),
+        (s) => s.declineStatus == enStatus.success,
+      );
+      expect(state.invitations.map((i) => i.id), [1, 3]);
+      expect(state.acceptedTeam, isNull);
+    });
+  });
 
-        try {
-          await loadInvitations(bloc);
-
-          await dispatch(
-            bloc,
-            AcceptReceivedInvitation(id: 1),
-            (state) => state.actionStatus == enStatus.failure,
-          );
-
-          expect(bloc.state.acceptedTeam, isNull);
-          expect(bloc.state.invitations.length, 3);
-          expect(bloc.state.processingInvitationId, isNull);
-
-          expect(bloc.state.actionErrorMessage, "The team is full");
-        } finally {
-          await bloc.close();
-        }
-      },
-      () => MockClient((request) async {
-        if (request.method == "GET") {
-          return jsonResponse(invitationsJson, 200);
-        }
-
-        return http.Response("The team is full", 409);
-      }),
-    );
+  test('A failed accept keeps the invitations', () async {
+    final fake = api()
+      ..on("PATCH /TeamInvitation/1/student/student-1/accept", "Full", 409);
+    await fake.run(() async {
+      final state = await dispatch(
+        await open(),
+        AcceptInvitation(id: 1),
+        (s) => s.acceptStatus == enStatus.failure,
+      );
+      expect(state.invitations.length, 3);
+      expect(state.processingId, isNull);
+      expect(state.errorMessage, "Full");
+    });
   });
 }

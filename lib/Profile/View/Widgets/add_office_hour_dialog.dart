@@ -83,52 +83,33 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
     final color = Theme.of(context).colorScheme;
 
     return Row(
+      spacing: 4,
       children: List.generate(days.length, (index) {
         final selected = day == index;
-        final shape = RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: selected ? color.primary : color.outlineVariant,
-          ),
-        );
 
         return Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(left: index == 0 ? 0 : 4),
-            child: SizedBox(
+          child: GestureDetector(
+            onTap: () => setState(() {
+              day = index;
+              error = null;
+            }),
+            child: Container(
               height: 48,
-              child: Semantics(
-                selected: selected,
-                button: true,
-                child: Material(
-                  shape: shape,
-                  color: selected ? color.primary : color.surfaceContainer,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    customBorder: shape,
-                    onTap: () => setState(() {
-                      day = index;
-                      error = null;
-                    }),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            days[index],
-                            style: TextStyle(
-                              color: selected
-                                  ? color.onPrimary
-                                  : color.onSurface,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? color.primary : color.surfaceContainer,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: selected ? color.primary : color.outlineVariant,
+                ),
+              ),
+              child: Text(
+                days[index],
+                maxLines: 1,
+                style: TextStyle(
+                  color: selected ? color.onPrimary : color.onSurface,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -148,7 +129,9 @@ class _AddOfficeHourDialogState extends State<AddOfficeHourDialog> {
     final color = theme.colorScheme;
     final formatted = value == null
         ? "Select time"
-        : value.format(context).toLowerCase();
+        : MaterialLocalizations.of(
+            context,
+          ).formatTimeOfDay(value, alwaysUse24HourFormat: false).toLowerCase();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

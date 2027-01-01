@@ -1,15 +1,13 @@
 abstract class ReceivedInvitationsEvent {}
 
-class LoadReceivedInvitations extends ReceivedInvitationsEvent {}
+class LoadInvitations extends ReceivedInvitationsEvent {}
 
-class AcceptReceivedInvitation extends ReceivedInvitationsEvent {
+class AcceptInvitation extends ReceivedInvitationsEvent {
   final int id;
-
-  AcceptReceivedInvitation({required this.id});
+  AcceptInvitation({required this.id});
 }
 
-class DeclineReceivedInvitation extends ReceivedInvitationsEvent {
+class DeclineInvitation extends ReceivedInvitationsEvent {
   final int id;
-
-  DeclineReceivedInvitation({required this.id});
+  DeclineInvitation({required this.id});
 }

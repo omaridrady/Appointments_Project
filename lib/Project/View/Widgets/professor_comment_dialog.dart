@@ -51,6 +51,7 @@ class _CommentFormState extends State<_CommentForm> {
           initialValue: comment,
           minLines: 3,
           maxLines: 6,
+          maxLength: 1000,
           decoration: const InputDecoration(
             labelText: "Feedback",
             alignLabelWithHint: true,

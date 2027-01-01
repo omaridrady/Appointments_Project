@@ -4,13 +4,14 @@ class DtoStudent {
   String id;
   final String name;
   final enEducationalLevel educationLevel;
+  // Only the admin sets it, so it is not sent when signing up.
   final double gpa;
 
   DtoStudent({
     this.id = "",
     required this.name,
     required this.educationLevel,
-    required this.gpa,
+    this.gpa = 0,
   });
 
   factory DtoStudent.fromJson(Map<String, dynamic> json) => DtoStudent(
@@ -24,6 +25,5 @@ class DtoStudent {
     "id": id,
     "name": name,
     "educationLevel": educationLevel.name,
-    "gpa": gpa,
   };
 }

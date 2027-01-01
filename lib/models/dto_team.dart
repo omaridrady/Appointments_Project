@@ -23,6 +23,19 @@ class DtoTeam {
     required this.members,
   });
 
+  /// The same team with a new leader or without a removed member.
+  DtoTeam copyWith({String? leaderId, List<DtoTeamMember>? members}) => DtoTeam(
+    id: id,
+    name: name,
+    projectId: projectId,
+    courseName: courseName,
+    profName: profName,
+    leaderId: leaderId ?? this.leaderId,
+    minStudentNumber: minStudentNumber,
+    maxStudentNumber: maxStudentNumber,
+    members: members ?? this.members,
+  );
+
   factory DtoTeam.fromJson(Map<String, dynamic> json) => DtoTeam(
     id: json["id"],
     name: json["name"],
